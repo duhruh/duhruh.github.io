@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TV to Wall Scale Visualizer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js and OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- FontAwesome for iconography -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom scrollbar for sidebar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #111827;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #374151;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4b5563;
+    }
+    /* Custom Range Slider */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: #374151;
+      border-radius: 6px;
+      height: 6px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #3b82f6;
+      cursor: pointer;
+      border: 2px solid #1e293b;
+      box-shadow: 0 0 6px rgba(59, 130, 246, 0.5);
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      background: #60a5fa;
+      transform: scale(1.1);
+    }
+    canvas {
+      outline: none;
+    }
+  </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen flex flex-col antialiased select-none">
+
+  <!-- Header Bar -->
+  <header class="h-14 border-b border-gray-800 bg-gray-900/90 backdrop-blur px-5 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center border border-blue-500/30">
+        <i class="fa-solid fa-tv text-sm"></i>
+      </div>
+      <div>
+        <h1 class="text-sm font-semibold tracking-wide text-white flex items-center gap-2">
+          TV to Wall Scale Visualizer
+          <span class="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded border border-blue-500/30 uppercase tracking-wider font-bold">3D & 2D</span>
+        </h1>
+      </div>
+    </div>
+
+    <!-- View Mode Switcher -->
+    <div class="flex items-center gap-2 bg-gray-950 p-1 rounded-xl border border-gray-800">
+      <button id="viewMode3D" class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 bg-blue-600 text-white shadow-sm">
+        <i class="fa-solid fa-cube text-xs"></i> 3D Room
+      </button>
+      <button id="viewMode2D" class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 text-gray-400 hover:text-white">
+        <i class="fa-solid fa-ruler-combined text-xs"></i> 2D Elevation
+      </button>
+    </div>
+
+    <!-- Units Switcher & Reset View -->
+    <div class="flex items-center gap-2">
+      <div class="flex bg-gray-800 rounded-lg p-0.5 text-xs font-medium border border-gray-700">
+        <button id="unitInches" class="px-2.5 py-1 rounded bg-blue-600 text-white transition-colors">Inches / Ft</button>
+        <button id="unitCm" class="px-2.5 py-1 rounded text-gray-400 hover:text-white transition-colors">Centimeters</button>
+      </div>
+      <button id="resetCamBtn" title="Reset Camera View" class="w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 flex items-center justify-center transition border border-gray-700">
+        <i class="fa-solid fa-arrows-rotate text-xs"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Body Content -->
+  <div class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+
+    <!-- Left Controls Panel -->
+    <aside class="w-full md:w-96 bg-gray-900 border-r border-gray-800 overflow-y-auto flex flex-col shrink-0 z-10">
+      <div class="p-5 space-y-6">
+
+        <!-- Wall Dimensions Section -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-border-all text-blue-400"></i> Wall Dimensions
+            </h2>
+            <span id="wallSummaryBadge" class="text-xs bg-gray-800 text-gray-300 px-2 py-0.5 rounded font-mono">12' 0" × 8' 0"</span>
+          </div>
+
+          <!-- Wall Width -->
+          <div class="bg-gray-800/60 p-3 rounded-xl border border-gray-700/50 space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <label class="text-gray-300 font-medium">Wall Width</label>
+              <span id="wallWidthDisplay" class="font-mono text-blue-400 font-semibold">144 in (12.0 ft)</span>
+            </div>
+            <input type="range" id="wallWidthRange" min="60" max="360" step="1" value="144" class="w-full">
+            <div class="flex gap-2 text-xs">
+              <div class="flex-1 flex items-center bg-gray-900/80 px-2 py-1 rounded border border-gray-700">
+                <span class="text-gray-500 mr-2 text-[10px]">W (IN):</span>
+                <input type="number" id="wallWidthInput" value="144" class="w-full bg-transparent focus:outline-none text-right font-mono text-white text-xs">
+              </div>
+              <div class="flex-1 flex items-center bg-gray-900/80 px-2 py-1 rounded border border-gray-700">
+                <span class="text-gray-500 mr-2 text-[10px]">W (FT):</span>
+                <input type="number" id="wallWidthFtInput" value="12" step="0.1" class="w-full bg-transparent focus:outline-none text-right font-mono text-white text-xs">
+              </div>
+            </div>
+          </div>
+
+          <!-- Wall Height -->
+          <div class="bg-gray-800/60 p-3 rounded-xl border border-gray-700/50 space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <label class="text-gray-300 font-medium">Wall Height</label>
+              <span id="wallHeightDisplay" class="font-mono text-blue-400 font-semibold">96 in (8.0 ft)</span>
+            </div>
+            <input type="range" id="wallHeightRange" min="60" max="240" step="1" value="96" class="w-full">
+            <div class="flex gap-2 text-xs">
+              <div class="flex-1 flex items-center bg-gray-900/80 px-2 py-1 rounded border border-gray-700">
+                <span class="text-gray-500 mr-2 text-[10px]">H (IN):</span>
+                <input type="number" id="wallHeightInput" value="96" class="w-full bg-transparent focus:outline-none text-right font-mono text-white text-xs">
+              </div>
+              <div class="flex-1 flex items-center bg-gray-900/80 px-2 py-1 rounded border border-gray-700">
+                <span class="text-gray-500 mr-2 text-[10px]">H (FT):</span>
+                <input type="number" id="wallHeightFtInput" value="8" step="0.1" class="w-full bg-transparent focus:outline-none text-right font-mono text-white text-xs">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="border-gray-800">
+
+        <!-- TV Settings Section -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-tv text-blue-400"></i> TV Display
+            </h2>
+            <div class="flex gap-1 text-[11px]">
+              <button id="ratio169" class="px-2 py-0.5 rounded font-mono bg-blue-600 text-white font-medium">16:9</button>
+              <button id="ratio219" class="px-2 py-0.5 rounded font-mono bg-gray-800 text-gray-400 hover:text-white font-medium">21:9</button>
+            </div>
+          </div>
+
+          <!-- Preset Chips -->
+          <div>
+            <label class="text-[11px] text-gray-400 block mb-1.5">Standard Diagonal Sizes:</label>
+            <div class="grid grid-cols-5 gap-1.5 text-xs font-medium" id="tvPresetsContainer">
+              <button data-size="43" class="tv-preset-btn py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-center transition">43″</button>
+              <button data-size="50" class="tv-preset-btn py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-center transition">50″</button>
+              <button data-size="55" class="tv-preset-btn py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-center transition">55″</button>
+              <button data-size="65" class="tv-preset-btn py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-center transition">65″</button>
+              <button data-size="75" class="tv-preset-btn py-1.5 bg-blue-600 text-white rounded-lg text-center font-bold transition">75″</button>
+              <button data-size="77" class="tv-preset-btn py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-center transition">77″</button>
+              <button data-size="83" class="tv-preset-btn py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-center transition">83″</button>
+              <button data-size="85" class="tv-preset-btn py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-center transition">85″</button>
+              <button data-size="98" class="tv-preset-btn py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-center transition">98″</button>
+              <button data-size="100" class="tv-preset-btn py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-center transition">100″</button>
+            </div>
+          </div>
+
+          <!-- TV Diagonal Slider -->
+          <div class="bg-gray-800/60 p-3 rounded-xl border border-gray-700/50 space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <label class="text-gray-300 font-medium">Screen Diagonal</label>
+              <div class="flex items-center gap-1">
+                <input type="number" id="tvDiagonalInput" value="75" min="20" max="150" class="w-14 bg-gray-900 border border-gray-700 rounded px-1.5 py-0.5 text-right font-mono text-blue-400 font-bold text-xs">
+                <span class="text-gray-400 text-xs">″</span>
+              </div>
+            </div>
+            <input type="range" id="tvDiagonalRange" min="32" max="120" step="1" value="75" class="w-full">
+            <div class="flex justify-between text-[11px] text-gray-400 font-mono pt-1">
+              <span>Width: <strong id="tvCalculatedW" class="text-white">65.4″</strong></span>
+              <span>Height: <strong id="tvCalculatedH" class="text-white">36.8″</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <hr class="border-gray-800">
+
+        <!-- TV Placement / Mounting -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-arrows-up-down-left-right text-blue-400"></i> TV Placement
+            </h2>
+            <button id="centerTvBtn" class="text-[11px] bg-gray-800 hover:bg-gray-700 text-blue-400 px-2 py-0.5 rounded border border-gray-700 transition">
+              Center on Wall
+            </button>
+          </div>
+
+          <!-- Height from Floor -->
+          <div class="bg-gray-800/60 p-3 rounded-xl border border-gray-700/50 space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <label class="text-gray-300 font-medium">Bottom Clearance (from Floor)</label>
+              <span id="tvBottomDisplay" class="font-mono text-blue-400 font-semibold">32.0 in</span>
+            </div>
+            <input type="range" id="tvBottomRange" min="0" max="80" step="0.5" value="32" class="w-full">
+            <div class="flex justify-between text-[10px] text-gray-400">
+              <span>Floor Level (0″)</span>
+              <span>Center Eye-level (~42″ center)</span>
+            </div>
+          </div>
+
+          <!-- Horizontal Position Offset -->
+          <div class="bg-gray-800/60 p-3 rounded-xl border border-gray-700/50 space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <label class="text-gray-300 font-medium">Horizontal Position (from Left)</label>
+              <span id="tvLeftDisplay" class="font-mono text-blue-400 font-semibold">39.3 in</span>
+            </div>
+            <input type="range" id="tvLeftRange" min="0" max="100" step="0.5" value="39.3" class="w-full">
+          </div>
+        </div>
+
+        <hr class="border-gray-800">
+
+        <!-- Optional Furniture / Media Console -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="enableConsoleToggle" checked class="w-3.5 h-3.5 rounded bg-gray-800 border-gray-700 text-blue-600 focus:ring-0">
+              <span>Media Console</span>
+            </label>
+            <span class="text-[10px] text-gray-500">For realistic context</span>
+          </div>
+
+          <div id="consoleControlsGroup" class="bg-gray-800/60 p-3 rounded-xl border border-gray-700/50 space-y-3">
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <span class="text-gray-300">Console Width</span>
+                <span id="consoleWidthDisplay" class="font-mono text-white text-xs">70 in</span>
+              </div>
+              <input type="range" id="consoleWidthRange" min="30" max="120" step="1" value="70" class="w-full">
+            </div>
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <span class="text-gray-300">Console Height</span>
+                <span id="consoleHeightDisplay" class="font-mono text-white text-xs">22 in</span>
+              </div>
+              <input type="range" id="consoleHeightRange" min="10" max="36" step="1" value="22" class="w-full">
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- Viewport Container -->
+    <main class="flex-1 flex flex-col relative overflow-hidden bg-gray-950">
+
+      <!-- Interactive 3D Canvas Container -->
+      <div id="canvas3dContainer" class="w-full h-full relative cursor-grab active:cursor-grabbing">
+        <!-- Three.js Canvas gets injected here -->
+      </div>
+
+      <!-- 2D Architectural Elevation Overlay (hidden in 3D mode) -->
+      <div id="canvas2dContainer" class="absolute inset-0 bg-slate-950 hidden flex items-center justify-center p-6">
+        <canvas id="elevationCanvas" class="max-w-full max-h-full rounded-xl shadow-2xl border border-gray-800 bg-[#0d131f]"></canvas>
+      </div>
+
+      <!-- Quick 3D Camera Controls floating toolbar -->
+      <div id="controlsOverlay3d" class="absolute top-4 left-4 z-10 flex items-center gap-1 bg-gray-900/90 backdrop-blur border border-gray-700/80 rounded-xl p-1.5 shadow-xl text-xs">
+        <button id="camFrontBtn" class="px-2.5 py-1 rounded-lg hover:bg-gray-800 text-gray-300 transition">Front</button>
+        <button id="camIsoBtn" class="px-2.5 py-1 rounded-lg hover:bg-gray-800 text-gray-300 transition">Perspective</button>
+        <button id="camSideBtn" class="px-2.5 py-1 rounded-lg hover:bg-gray-800 text-gray-300 transition">Angled</button>
+        <div class="h-4 w-[1px] bg-gray-700 mx-1"></div>
+        <span class="text-[11px] text-gray-400 px-1 hidden sm:inline"><i class="fa-solid fa-arrows-to-eye mr-1"></i> Drag to rotate &bull; Scroll to zoom</span>
+      </div>
+
+      <!-- Bottom Floating Stats & Metrics Bar -->
+      <div class="absolute bottom-4 left-4 right-4 z-10 bg-gray-900/95 backdrop-blur border border-gray-700/80 rounded-2xl p-3.5 shadow-2xl">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 divide-y md:divide-y-0 md:divide-x divide-gray-800">
+          
+          <!-- Stat 1: TV Dimensions -->
+          <div class="flex flex-col">
+            <span class="text-[11px] uppercase tracking-wider text-gray-400 font-medium">TV Exact Dimensions</span>
+            <span id="metricTvSize" class="text-sm md:text-base font-bold text-white font-mono mt-0.5">65.4″ W × 36.8″ H</span>
+            <span id="metricTvSizeCm" class="text-[11px] text-gray-400 font-mono">166.1 × 93.5 cm</span>
+          </div>
+
+          <!-- Stat 2: Wall Coverage -->
+          <div class="flex flex-col pt-2 md:pt-0 md:pl-4">
+            <span class="text-[11px] uppercase tracking-wider text-gray-400 font-medium">Wall Area Coverage</span>
+            <div class="flex items-baseline gap-2 mt-0.5">
+              <span id="metricCoveragePercent" class="text-sm md:text-base font-bold text-blue-400 font-mono">17.4%</span>
+              <span class="text-xs text-gray-400">of total wall</span>
+            </div>
+            <span id="metricTotalArea" class="text-[11px] text-gray-400 font-mono">2,406 sq in / 13,824 sq in</span>
+          </div>
+
+          <!-- Stat 3: Clearances -->
+          <div class="flex flex-col pt-2 md:pt-0 md:pl-4">
+            <span class="text-[11px] uppercase tracking-wider text-gray-400 font-medium">Side Clearances</span>
+            <div class="flex items-center gap-3 mt-0.5 font-mono text-xs md:text-sm text-gray-200">
+              <span>L: <strong id="metricClearanceLeft" class="text-white">39.3″</strong></span>
+              <span>R: <strong id="metricClearanceRight" class="text-white">39.3″</strong></span>
+              <span>T: <strong id="metricClearanceTop" class="text-white">27.2″</strong></span>
+            </div>
+            <span class="text-[11px] text-gray-400">Distance to wall boundaries</span>
+          </div>
+
+          <!-- Stat 4: Recommended Viewing Distance -->
+          <div class="flex flex-col pt-2 md:pt-0 md:pl-4">
+            <span class="text-[11px] uppercase tracking-wider text-gray-400 font-medium">Recommended Seating</span>
+            <span id="metricViewingDist" class="text-sm md:text-base font-bold text-emerald-400 font-mono mt-0.5">7.5 – 10.5 ft</span>
+            <span class="text-[11px] text-gray-400">Cinema 40° to mixed 30° field</span>
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    /* =========================================================
+       Application State & Dimensional Calculations
+       ========================================================= */
+    const state = {
+      unit: 'in', // 'in' or 'cm'
+      viewMode: '3d', // '3d' or '2d'
+      aspectRatio: 16 / 9,
+      wallWidth: 144, // inches (12 ft default)
+      wallHeight: 96, // inches (8 ft default)
+      tvDiagonal: 75, // inches
+      tvBottom: 32,   // inches from floor to TV bottom
+      tvLeft: 39.3,   // inches from left wall to TV left edge
+      tvCentered: true,
+      consoleEnabled: true,
+      consoleWidth: 70, // inches
+      consoleHeight: 22 // inches
+    };
+
+    // Calculate actual TV screen width & height from diagonal & aspect ratio
+    function getTvDimensions(diagonal, ratio) {
+      // diagonal = sqrt(w^2 + h^2) = sqrt((r*h)^2 + h^2) = h * sqrt(r^2 + 1)
+      const h = diagonal / Math.sqrt(ratio * ratio + 1);
+      const w = h * ratio;
+      return { width: w, height: h };
+    }
+
+    function autoCenterTv() {
+      const tv = getTvDimensions(state.tvDiagonal, state.aspectRatio);
+      state.tvLeft = Math.max(0, (state.wallWidth - tv.width) / 2);
+      // Reasonable center-biased bottom height
+      state.tvBottom = Math.max(10, (state.wallHeight - tv.height) / 2);
+    }
+
+    /* =========================================================
+       DOM Element References
+       ========================================================= */
+    const dom = {
+      wallWidthRange: document.getElementById('wallWidthRange'),
+      wallWidthInput: document.getElementById('wallWidthInput'),
+      wallWidthFtInput: document.getElementById('wallWidthFtInput'),
+      wallWidthDisplay: document.getElementById('wallWidthDisplay'),
+
+      wallHeightRange: document.getElementById('wallHeightRange'),
+      wallHeightInput: document.getElementById('wallHeightInput'),
+      wallHeightFtInput: document.getElementById('wallHeightFtInput'),
+      wallHeightDisplay: document.getElementById('wallHeightDisplay'),
+      wallSummaryBadge: document.getElementById('wallSummaryBadge'),
+
+      tvPresetsContainer: document.getElementById('tvPresetsContainer'),
+      tvDiagonalRange: document.getElementById('tvDiagonalRange'),
+      tvDiagonalInput: document.getElementById('tvDiagonalInput'),
+      tvCalculatedW: document.getElementById('tvCalculatedW'),
+      tvCalculatedH: document.getElementById('tvCalculatedH'),
+      ratio169: document.getElementById('ratio169'),
+      ratio219: document.getElementById('ratio219'),
+
+      tvBottomRange: document.getElementById('tvBottomRange'),
+      tvBottomDisplay: document.getElementById('tvBottomDisplay'),
+      tvLeftRange: document.getElementById('tvLeftRange'),
+      tvLeftDisplay: document.getElementById('tvLeftDisplay'),
+      centerTvBtn: document.getElementById('centerTvBtn'),
+
+      enableConsoleToggle: document.getElementById('enableConsoleToggle'),
+      consoleControlsGroup: document.getElementById('consoleControlsGroup'),
+      consoleWidthRange: document.getElementById('consoleWidthRange'),
+      consoleWidthDisplay: document.getElementById('consoleWidthDisplay'),
+      consoleHeightRange: document.getElementById('consoleHeightRange'),
+      consoleHeightDisplay: document.getElementById('consoleHeightDisplay'),
+
+      unitInches: document.getElementById('unitInches'),
+      unitCm: document.getElementById('unitCm'),
+
+      viewMode3D: document.getElementById('viewMode3D'),
+      viewMode2D: document.getElementById('viewMode2D'),
+      canvas3dContainer: document.getElementById('canvas3dContainer'),
+      canvas2dContainer: document.getElementById('canvas2dContainer'),
+      elevationCanvas: document.getElementById('elevationCanvas'),
+
+      controlsOverlay3d: document.getElementById('controlsOverlay3d'),
+      resetCamBtn: document.getElementById('resetCamBtn'),
+      camFrontBtn: document.getElementById('camFrontBtn'),
+      camIsoBtn: document.getElementById('camIsoBtn'),
+      camSideBtn: document.getElementById('camSideBtn'),
+
+      // Metrics elements
+      metricTvSize: document.getElementById('metricTvSize'),
+      metricTvSizeCm: document.getElementById('metricTvSizeCm'),
+      metricCoveragePercent: document.getElementById('metricCoveragePercent'),
+      metricTotalArea: document.getElementById('metricTotalArea'),
+      metricClearanceLeft: document.getElementById('metricClearanceLeft'),
+      metricClearanceRight: document.getElementById('metricClearanceRight'),
+      metricClearanceTop: document.getElementById('metricClearanceTop'),
+      metricViewingDist: document.getElementById('metricViewingDist')
+    };
+
+    /* =========================================================
+       Three.js 3D Setup & Scene Management
+       ========================================================= */
+    let scene, camera, renderer, controls;
+    let roomGroup, wallMesh, tvMeshGroup, screenMesh, consoleMeshGroup;
+    let ambientLight, spotLight, tvGlowLight;
+
+    // Convert scene units: 1 Three.js unit = 1 inch
+    function init3D() {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0a0d14);
+
+      const container = dom.canvas3dContainer;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      camera = new THREE.PerspectiveCamera(45, width / height, 1, 3000);
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.maxPolarAngle = Math.PI / 2 + 0.02; // prevent going under floor
+      controls.minDistance = 30;
+      controls.maxDistance = 600;
+
+      // Lights
+      ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
+      scene.add(ambientLight);
+
+      // Warm directional ceiling recessed light
+      spotLight = new THREE.SpotLight(0xfff5e6, 0.85);
+      spotLight.angle = Math.PI / 4;
+      spotLight.penumbra = 0.5;
+      spotLight.castShadow = true;
+      spotLight.shadow.mapSize.width = 1024;
+      spotLight.shadow.mapSize.height = 1024;
+      scene.add(spotLight);
+
+      // Subtle screen ambient glow
+      tvGlowLight = new THREE.PointLight(0x60a5fa, 0.35, 120);
+      scene.add(tvGlowLight);
+
+      // Master hierarchy
+      roomGroup = new THREE.Group();
+      scene.add(roomGroup);
+
+      // Build 3D objects
+      rebuild3DScene();
+      setCameraPreset('iso');
+
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function createProceduralWallTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#222836';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // subtle stucco noise
+      for (let i = 0; i < 4000; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const alpha = Math.random() * 0.035;
+        ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${alpha})`;
+        ctx.fillRect(x, y, 2, 2);
+      }
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(4, 3);
+      return texture;
+    }
+
+    function createProceduralWoodFloor() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#1e1c1b';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Planks
+      const plankHeight = 32;
+      ctx.strokeStyle = '#121110';
+      ctx.lineWidth = 2;
+      for (let y = 0; y < 512; y += plankHeight) {
+        ctx.fillStyle = (y / plankHeight) % 2 === 0 ? '#262220' : '#211d1a';
+        ctx.fillRect(0, y, 512, plankHeight);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(512, y);
+        ctx.stroke();
+      }
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(5, 5);
+      return texture;
+    }
+
+    function rebuild3DScene() {
+      // Clear out existing dynamic groups
+      while (roomGroup.children.length > 0) {
+        const obj = roomGroup.children[0];
+        roomGroup.remove(obj);
+      }
+
+      const wallW = state.wallWidth;
+      const wallH = state.wallHeight;
+      const wallThick = 4;
+
+      // 1. Back Wall
+      const wallGeo = new THREE.BoxGeometry(wallW, wallH, wallThick);
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: 0x2b3345,
+        roughness: 0.85,
+        metalness: 0.05
+      });
+      wallMesh = new THREE.Mesh(wallGeo, wallMat);
+      wallMesh.position.set(0, wallH / 2, -wallThick / 2);
+      wallMesh.receiveShadow = true;
+      roomGroup.add(wallMesh);
+
+      // 2. Baseboard trim
+      const baseboardGeo = new THREE.BoxGeometry(wallW + 1, 4.5, 0.75);
+      const baseboardMat = new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.4 });
+      const baseboard = new THREE.Mesh(baseboardGeo, baseboardMat);
+      baseboard.position.set(0, 2.25, 0.375);
+      baseboard.receiveShadow = true;
+      baseboard.castShadow = true;
+      roomGroup.add(baseboard);
+
+      // 3. Floor Plane
+      const floorDepth = 180;
+      const floorGeo = new THREE.PlaneGeometry(wallW + 80, floorDepth);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x1f1f23,
+        roughness: 0.65,
+        metalness: 0.1
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, 0, floorDepth / 2);
+      floor.receiveShadow = true;
+      roomGroup.add(floor);
+
+      // Adjust Spot Light for current wall height & width
+      spotLight.position.set(0, wallH + 50, 70);
+      spotLight.target.position.set(0, wallH * 0.4, 0);
+      scene.add(spotLight.target);
+
+      // 4. TV Assembly
+      const tvDim = getTvDimensions(state.tvDiagonal, state.aspectRatio);
+      const bezel = 0.5; // modern thin bezel
+      const tvDepth = 1.6;
+
+      tvMeshGroup = new THREE.Group();
+
+      // TV Chassis / Outer frame
+      const tvFrameGeo = new THREE.BoxGeometry(tvDim.width + bezel * 2, tvDim.height + bezel * 2, tvDepth);
+      const tvFrameMat = new THREE.MeshStandardMaterial({
+        color: 0x111113,
+        metalness: 0.85,
+        roughness: 0.2
+      });
+      const tvFrame = new THREE.Mesh(tvFrameGeo, tvFrameMat);
+      tvFrame.castShadow = true;
+      tvFrame.receiveShadow = true;
+      tvMeshGroup.add(tvFrame);
+
+      // TV Glass / OLED Panel
+      const screenGeo = new THREE.PlaneGeometry(tvDim.width, tvDim.height);
+      const screenMat = new THREE.MeshStandardMaterial({
+        color: 0x05070a,
+        roughness: 0.1,
+        metalness: 0.9
+      });
+      screenMesh = new THREE.Mesh(screenGeo, screenMat);
+      screenMesh.position.set(0, 0, tvDepth / 2 + 0.05);
+      tvMeshGroup.add(screenMesh);
+
+      // Thin decorative screen edge glow line
+      const edges = new THREE.EdgesGeometry(screenGeo);
+      const edgeLine = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x3b82f6, opacity: 0.4, transparent: true }));
+      edgeLine.position.copy(screenMesh.position);
+      tvMeshGroup.add(edgeLine);
+
+      // TV Wall mount standoff / bracket
+      const mountGeo = new THREE.BoxGeometry(16, 12, 1.2);
+      const mountMat = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.9, roughness: 0.5 });
+      const mount = new THREE.Mesh(mountGeo, mountMat);
+      mount.position.set(0, 0, -tvDepth / 2 - 0.6);
+      tvMeshGroup.add(mount);
+
+      // Position TV Mesh
+      // Horizontal coordinate mapping: left wall is -wallW/2, right is +wallW/2
+      const tvCenterX = -wallW / 2 + state.tvLeft + tvDim.width / 2;
+      const tvCenterY = state.tvBottom + tvDim.height / 2;
+      tvMeshGroup.position.set(tvCenterX, tvCenterY, tvDepth / 2 + 1.2);
+      roomGroup.add(tvMeshGroup);
+
+      // Position TV light glow
+      tvGlowLight.position.set(tvCenterX, tvCenterY, 15);
+
+      // 5. Media Console (optional)
+      if (state.consoleEnabled) {
+        consoleMeshGroup = new THREE.Group();
+        const cW = state.consoleWidth;
+        const cH = state.consoleHeight;
+        const cD = 18; // 18-inch depth
+
+        // Main cabinet body
+        const cabGeo = new THREE.BoxGeometry(cW, cH - 4, cD);
+        const cabMat = new THREE.MeshStandardMaterial({
+          color: 0x3d2817, // rich walnut wood tone
+          roughness: 0.55,
+          metalness: 0.05
+        });
+        const cabinet = new THREE.Mesh(cabGeo, cabMat);
+        cabinet.position.set(0, (cH - 4) / 2 + 4, cD / 2);
+        cabinet.castShadow = true;
+        cabinet.receiveShadow = true;
+        consoleMeshGroup.add(cabinet);
+
+        // Metal minimalist legs
+        const legGeo = new THREE.CylinderGeometry(0.5, 0.3, 4, 16);
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.9, roughness: 0.2 });
+        const legOffsets = [
+          [-cW / 2 + 3, cD - 3],
+          [cW / 2 - 3, cD - 3],
+          [-cW / 2 + 3, 3],
+          [cW / 2 - 3, 3]
+        ];
+        legOffsets.forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(legGeo, legMat);
+          leg.position.set(lx, 2, lz);
+          leg.castShadow = true;
+          consoleMeshGroup.add(leg);
+        });
+
+        // Slatted / textured front panel accent
+        const doorGeo = new THREE.BoxGeometry(cW - 2, cH - 6, 0.4);
+        const doorMat = new THREE.MeshStandardMaterial({ color: 0x221810, roughness: 0.6 });
+        const door = new THREE.Mesh(doorGeo, doorMat);
+        door.position.set(0, (cH - 4) / 2 + 4, cD + 0.2);
+        consoleMeshGroup.add(door);
+
+        // Center console horizontally with TV or wall
+        consoleMeshGroup.position.set(tvCenterX, 0, 0);
+        roomGroup.add(consoleMeshGroup);
+      }
+    }
+
+    function setCameraPreset(mode) {
+      if (!camera || !controls) return;
+      const wallW = state.wallWidth;
+      const wallH = state.wallHeight;
+      const maxDim = Math.max(wallW, wallH);
+      const targetY = wallH * 0.45;
+
+      controls.target.set(0, targetY, 0);
+
+      if (mode === 'front') {
+        const dist = maxDim * 1.35;
+        camera.position.set(0, targetY, dist);
+      } else if (mode === 'side') {
+        const dist = maxDim * 1.2;
+        camera.position.set(-wallW * 0.9, targetY * 1.1, dist * 0.7);
+      } else { // iso / default
+        const dist = maxDim * 1.3;
+        camera.position.set(wallW * 0.4, targetY * 1.25, dist);
+      }
+      controls.update();
+    }
+
+    function onWindowResize() {
+      const container = dom.canvas3dContainer;
+      if (!container) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (camera && renderer) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+      render2DElevation();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (controls && state.viewMode === '3d') {
+        controls.update();
+      }
+      if (renderer && scene && camera && state.viewMode === '3d') {
+        renderer.render(scene, camera);
+      }
+    }
+
+    /* =========================================================
+       2D Elevation Blueprint Renderer
+       ========================================================= */
+    function render2DElevation() {
+      const canvas = dom.elevationCanvas;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const container = dom.canvas2dContainer;
+
+      // Available container bounds
+      const availW = container.clientWidth - 48;
+      const availH = container.clientHeight - 48;
+
+      canvas.width = Math.max(600, availW);
+      canvas.height = Math.max(450, availH);
+
+      const cw = canvas.width;
+      const ch = canvas.height;
+
+      // Clear Canvas
+      ctx.fillStyle = '#0d131f';
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Draw subtle grid pattern
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+      ctx.lineWidth = 1;
+      const gridSize = 24;
+      for (let x = 0; x < cw; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, ch);
+        ctx.stroke();
+      }
+      for (let y = 0; y < ch; y += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(cw, y);
+        ctx.stroke();
+      }
+
+      // Calculate scale to fit Wall + padding & dimension labels
+      const padX = 90;
+      const padY = 70;
+      const scaleX = (cw - padX * 2) / state.wallWidth;
+      const scaleY = (ch - padY * 2) / state.wallHeight;
+      const scale = Math.min(scaleX, scaleY);
+
+      const renderWallW = state.wallWidth * scale;
+      const renderWallH = state.wallHeight * scale;
+
+      // Center the wall in canvas
+      const wallOriginX = (cw - renderWallW) / 2;
+      const wallOriginY = ch - padY - renderWallH; // Y is inverted in canvas
+
+      // Draw Floor Line
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(wallOriginX - 40, wallOriginY + renderWallH);
+      ctx.lineTo(wallOriginX + renderWallW + 40, wallOriginY + renderWallH);
+      ctx.stroke();
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px monospace';
+      ctx.fillText('FINISHED FLOOR LEVEL', wallOriginX - 30, wallOriginY + renderWallH + 18);
+
+      // Draw Wall Box
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(wallOriginX, wallOriginY, renderWallW, renderWallH);
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(wallOriginX, wallOriginY, renderWallW, renderWallH);
+
+      // Draw Console (if enabled)
+      const tvDim = getTvDimensions(state.tvDiagonal, state.aspectRatio);
+      const tvRenderW = tvDim.width * scale;
+      const tvRenderH = tvDim.height * scale;
+      const tvRenderX = wallOriginX + state.tvLeft * scale;
+      const tvRenderY = wallOriginY + renderWallH - (state.tvBottom * scale) - tvRenderH;
+
+      if (state.consoleEnabled) {
+        const cW = state.consoleWidth * scale;
+        const cH = state.consoleHeight * scale;
+        const cX = tvRenderX + (tvRenderW - cW) / 2;
+        const cY = wallOriginY + renderWallH - cH;
+
+        ctx.fillStyle = '#332314';
+        ctx.fillRect(cX, cY, cW, cH);
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(cX, cY, cW, cH);
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`CONSOLE: ${state.consoleWidth}″ × ${state.consoleHeight}″`, cX + cW / 2, cY + cH / 2 + 4);
+      }
+
+      // Draw TV Box
+      ctx.fillStyle = '#05070a';
+      ctx.fillRect(tvRenderX, tvRenderY, tvRenderW, tvRenderH);
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(tvRenderX, tvRenderY, tvRenderW, tvRenderH);
+
+      // Center crosshair inside TV
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.3)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(tvRenderX + tvRenderW / 2, tvRenderY);
+      ctx.lineTo(tvRenderX + tvRenderW / 2, tvRenderY + tvRenderH);
+      ctx.moveTo(tvRenderX, tvRenderY + tvRenderH / 2);
+      ctx.lineTo(tvRenderX + tvRenderW, tvRenderY + tvRenderH / 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // TV Inner Label
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${state.tvDiagonal}″ TV DISPLAY`, tvRenderX + tvRenderW / 2, tvRenderY + tvRenderH / 2 - 6);
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = '11px monospace';
+      ctx.fillText(`${tvDim.width.toFixed(1)}″ W × ${tvDim.height.toFixed(1)}″ H`, tvRenderX + tvRenderW / 2, tvRenderY + tvRenderH / 2 + 12);
+
+      // =========================================================
+      // Dimension Lines & Callouts
+      // =========================================================
+      function drawDimLine(x1, y1, x2, y2, label, offset = 0, isVertical = false) {
+        ctx.strokeStyle = '#94a3b8';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'center';
+
+        const tick = 4;
+        ctx.beginPath();
+        if (isVertical) {
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.moveTo(x1 - tick, y1);
+          ctx.lineTo(x1 + tick, y1);
+          ctx.moveTo(x2 - tick, y2);
+          ctx.lineTo(x2 + tick, y2);
+          ctx.stroke();
+
+          // Text rotated or to the side
+          ctx.textAlign = 'left';
+          ctx.fillText(label, Math.max(x1, x2) + 6, (y1 + y2) / 2 + 3);
+        } else {
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.moveTo(x1, y1 - tick);
+          ctx.lineTo(x1, y1 + tick);
+          ctx.moveTo(x2, y2 - tick);
+          ctx.lineTo(x2, y2 + tick);
+          ctx.stroke();
+
+          ctx.fillText(label, (x1 + x2) / 2, y1 - 6);
+        }
+      }
+
+      // 1. Total Wall Width (Top)
+      drawDimLine(
+        wallOriginX, wallOriginY - 24,
+        wallOriginX + renderWallW, wallOriginY - 24,
+        `WALL WIDTH: ${state.wallWidth}″ (${(state.wallWidth / 12).toFixed(1)} ft)`,
+        0, false
+      );
+
+      // 2. Total Wall Height (Right)
+      drawDimLine(
+        wallOriginX + renderWallW + 28, wallOriginY,
+        wallOriginX + renderWallW + 28, wallOriginY + renderWallH,
+        `WALL HEIGHT: ${state.wallHeight}″ (${(state.wallHeight / 12).toFixed(1)} ft)`,
+        0, true
+      );
+
+      // 3. Left Margin
+      const leftMarginIn = state.tvLeft;
+      if (leftMarginIn > 2) {
+        drawDimLine(
+          wallOriginX, tvRenderY + tvRenderH / 2,
+          tvRenderX, tvRenderY + tvRenderH / 2,
+          `${leftMarginIn.toFixed(1)}″`,
+          0, false
+        );
+      }
+
+      // 4. Right Margin
+      const rightMarginIn = state.wallWidth - (state.tvLeft + tvDim.width);
+      if (rightMarginIn > 2) {
+        drawDimLine(
+          tvRenderX + tvRenderW, tvRenderY + tvRenderH / 2,
+          wallOriginX + renderWallW, tvRenderY + tvRenderH / 2,
+          `${rightMarginIn.toFixed(1)}″`,
+          0, false
+        );
+      }
+
+      // 5. Bottom Clearance (Floor to TV)
+      drawDimLine(
+        tvRenderX - 18, wallOriginY + renderWallH,
+        tvRenderX - 18, tvRenderY + tvRenderH,
+        `${state.tvBottom.toFixed(1)}″ clearance`,
+        0, true
+      );
+
+      // 6. Top Clearance (TV to Ceiling)
+      const topClearanceIn = state.wallHeight - (state.tvBottom + tvDim.height);
+      drawDimLine(
+        tvRenderX - 18, tvRenderY,
+        tvRenderX - 18, wallOriginY,
+        `${topClearanceIn.toFixed(1)}″ top`,
+        0, true
+      );
+    }
+
+    /* =========================================================
+       Update Logic, Syncing & Metrics Calculations
+       ========================================================= */
+    function syncAll() {
+      const tvDim = getTvDimensions(state.tvDiagonal, state.aspectRatio);
+
+      // Bound checks
+      const maxLeft = Math.max(0, state.wallWidth - tvDim.width);
+      if (state.tvLeft > maxLeft) state.tvLeft = maxLeft;
+      dom.tvLeftRange.max = maxLeft.toFixed(1);
+      dom.tvLeftRange.value = state.tvLeft.toFixed(1);
+
+      const maxBottom = Math.max(0, state.wallHeight - tvDim.height);
+      if (state.tvBottom > maxBottom) state.tvBottom = maxBottom;
+      dom.tvBottomRange.max = maxBottom.toFixed(1);
+      dom.tvBottomRange.value = state.tvBottom.toFixed(1);
+
+      // Update Input controls displays
+      const isInch = state.unit === 'in';
+      const unitLabel = isInch ? '″' : ' cm';
+
+      // Wall displays
+      const wallWDisp = isInch ? `${state.wallWidth} in (${(state.wallWidth / 12).toFixed(1)} ft)` : `${(state.wallWidth * 2.54).toFixed(0)} cm`;
+      dom.wallWidthDisplay.textContent = wallWDisp;
+      dom.wallWidthInput.value = state.wallWidth;
+      dom.wallWidthFtInput.value = (state.wallWidth / 12).toFixed(1);
+      dom.wallWidthRange.value = state.wallWidth;
+
+      const wallHDisp = isInch ? `${state.wallHeight} in (${(state.wallHeight / 12).toFixed(1)} ft)` : `${(state.wallHeight * 2.54).toFixed(0)} cm`;
+      dom.wallHeightDisplay.textContent = wallHDisp;
+      dom.wallHeightInput.value = state.wallHeight;
+      dom.wallHeightFtInput.value = (state.wallHeight / 12).toFixed(1);
+      dom.wallHeightRange.value = state.wallHeight;
+
+      const ftW = Math.floor(state.wallWidth / 12);
+      const inW = Math.round(state.wallWidth % 12);
+      const ftH = Math.floor(state.wallHeight / 12);
+      const inH = Math.round(state.wallHeight % 12);
+      dom.wallSummaryBadge.textContent = `${ftW}' ${inW}" × ${ftH}' ${inH}"`;
+
+      // TV displays
+      dom.tvDiagonalInput.value = state.tvDiagonal;
+      dom.tvDiagonalRange.value = state.tvDiagonal;
+
+      const wFormatted = isInch ? `${tvDim.width.toFixed(1)}″` : `${(tvDim.width * 2.54).toFixed(1)} cm`;
+      const hFormatted = isInch ? `${tvDim.height.toFixed(1)}″` : `${(tvDim.height * 2.54).toFixed(1)} cm`;
+      dom.tvCalculatedW.textContent = wFormatted;
+      dom.tvCalculatedH.textContent = hFormatted;
+
+      dom.tvBottomDisplay.textContent = `${state.tvBottom.toFixed(1)} ${unitLabel}`;
+      dom.tvLeftDisplay.textContent = `${state.tvLeft.toFixed(1)} ${unitLabel}`;
+
+      // Console
+      dom.consoleWidthDisplay.textContent = `${state.consoleWidth} in`;
+      dom.consoleHeightDisplay.textContent = `${state.consoleHeight} in`;
+      dom.consoleControlsGroup.style.display = state.consoleEnabled ? 'block' : 'none';
+
+      // Preset button active highlight
+      document.querySelectorAll('.tv-preset-btn').forEach(btn => {
+        const sz = parseFloat(btn.getAttribute('data-size'));
+        if (sz === state.tvDiagonal) {
+          btn.classList.add('bg-blue-600', 'text-white', 'font-bold');
+          btn.classList.remove('bg-gray-800', 'text-gray-300');
+        } else {
+          btn.classList.remove('bg-blue-600', 'text-white', 'font-bold');
+          btn.classList.add('bg-gray-800', 'text-gray-300');
+        }
+      });
+
+      // Aspect ratio toggle styles
+      if (state.aspectRatio > 2.0) {
+        dom.ratio219.className = 'px-2 py-0.5 rounded font-mono bg-blue-600 text-white font-medium';
+        dom.ratio169.className = 'px-2 py-0.5 rounded font-mono bg-gray-800 text-gray-400 hover:text-white font-medium';
+      } else {
+        dom.ratio169.className = 'px-2 py-0.5 rounded font-mono bg-blue-600 text-white font-medium';
+        dom.ratio219.className = 'px-2 py-0.5 rounded font-mono bg-gray-800 text-gray-400 hover:text-white font-medium';
+      }
+
+      // Live Stats & Metrics
+      const tvArea = tvDim.width * tvDim.height;
+      const wallArea = state.wallWidth * state.wallHeight;
+      const coveragePct = ((tvArea / wallArea) * 100).toFixed(1);
+
+      dom.metricTvSize.textContent = `${tvDim.width.toFixed(1)}″ W × ${tvDim.height.toFixed(1)}″ H`;
+      dom.metricTvSizeCm.textContent = `${(tvDim.width * 2.54).toFixed(1)} × ${(tvDim.height * 2.54).toFixed(1)} cm`;
+      dom.metricCoveragePercent.textContent = `${coveragePct}%`;
+      dom.metricTotalArea.textContent = `${Math.round(tvArea).toLocaleString()} sq in / ${Math.round(wallArea).toLocaleString()} sq in`;
+
+      const rightClearance = Math.max(0, state.wallWidth - (state.tvLeft + tvDim.width));
+      const topClearance = Math.max(0, state.wallHeight - (state.tvBottom + tvDim.height));
+
+      dom.metricClearanceLeft.textContent = `${state.tvLeft.toFixed(1)}″`;
+      dom.metricClearanceRight.textContent = `${rightClearance.toFixed(1)}″`;
+      dom.metricClearanceTop.textContent = `${topClearance.toFixed(1)}″`;
+
+      // Recommended Viewing Distances
+      // THX recommends a 40° field of view for cinema: Distance ≈ Screen Diagonal / 0.835 (in inches)
+      // SMPTE 30° for mixed use: Distance ≈ Screen Diagonal * 1.62
+      const cinemaDistFt = (state.tvDiagonal * 1.2) / 12;
+      const mixedDistFt = (state.tvDiagonal * 1.6) / 12;
+      dom.metricViewingDist.textContent = `${cinemaDistFt.toFixed(1)} – ${mixedDistFt.toFixed(1)} ft`;
+
+      // Update 3D Model
+      rebuild3DScene();
+
+      // Update 2D Canvas
+      render2DElevation();
+    }
+
+    /* =========================================================
+       Event Listeners & Interaction Wiring
+       ========================================================= */
+    function setupEventListeners() {
+      // Wall Width
+      dom.wallWidthRange.addEventListener('input', (e) => {
+        state.wallWidth = parseFloat(e.target.value);
+        if (state.tvCentered) autoCenterTv();
+        syncAll();
+      });
+      dom.wallWidthInput.addEventListener('change', (e) => {
+        state.wallWidth = Math.max(48, parseFloat(e.target.value) || 144);
+        if (state.tvCentered) autoCenterTv();
+        syncAll();
+      });
+      dom.wallWidthFtInput.addEventListener('change', (e) => {
+        state.wallWidth = Math.max(48, (parseFloat(e.target.value) || 12) * 12);
+        if (state.tvCentered) autoCenterTv();
+        syncAll();
+      });
+
+      // Wall Height
+      dom.wallHeightRange.addEventListener('input', (e) => {
+        state.wallHeight = parseFloat(e.target.value);
+        if (state.tvCentered) autoCenterTv();
+        syncAll();
+      });
+      dom.wallHeightInput.addEventListener('change', (e) => {
+        state.wallHeight = Math.max(48, parseFloat(e.target.value) || 96);
+        if (state.tvCentered) autoCenterTv();
+        syncAll();
+      });
+      dom.wallHeightFtInput.addEventListener('change', (e) => {
+        state.wallHeight = Math.max(48, (parseFloat(e.target.value) || 8) * 12);
+        if (state.tvCentered) autoCenterTv();
+        syncAll();
+      });
+
+      // TV Diagonal Presets
+      document.querySelectorAll('.tv-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.tvDiagonal = parseFloat(btn.getAttribute('data-size'));
+          if (state.tvCentered) autoCenterTv();
+          syncAll();
+        });
+      });
+
+      // TV Diagonal Slider & Manual Input
+      dom.tvDiagonalRange.addEventListener('input', (e) => {
+        state.tvDiagonal = parseFloat(e.target.value);
+        if (state.tvCentered) autoCenterTv();
+        syncAll();
+      });
+      dom.tvDiagonalInput.addEventListener('change', (e) => {
+        state.tvDiagonal = Math.max(20, Math.min(150, parseFloat(e.target.value) || 65));
+        if (state.tvCentered) autoCenterTv();
+        syncAll();
+      });
+
+      // Aspect Ratios
+      dom.ratio169.addEventListener('click', () => {
+        state.aspectRatio = 16 / 9;
+        if (state.tvCentered) autoCenterTv();
+        syncAll();
+      });
+      dom.ratio219.addEventListener('click', () => {
+        state.aspectRatio = 21 / 9;
+        if (state.tvCentered) autoCenterTv();
+        syncAll();
+      });
+
+      // TV Placement
+      dom.tvBottomRange.addEventListener('input', (e) => {
+        state.tvBottom = parseFloat(e.target.value);
+        state.tvCentered = false;
+        syncAll();
+      });
+      dom.tvLeftRange.addEventListener('input', (e) => {
+        state.tvLeft = parseFloat(e.target.value);
+        state.tvCentered = false;
+        syncAll();
+      });
+      dom.centerTvBtn.addEventListener('click', () => {
+        state.tvCentered = true;
+        autoCenterTv();
+        syncAll();
+      });
+
+      // Media Console
+      dom.enableConsoleToggle.addEventListener('change', (e) => {
+        state.consoleEnabled = e.target.checked;
+        syncAll();
+      });
+      dom.consoleWidthRange.addEventListener('input', (e) => {
+        state.consoleWidth = parseFloat(e.target.value);
+        syncAll();
+      });
+      dom.consoleHeightRange.addEventListener('input', (e) => {
+        state.consoleHeight = parseFloat(e.target.value);
+        syncAll();
+      });
+
+      // Units Toggle
+      dom.unitInches.addEventListener('click', () => {
+        state.unit = 'in';
+        dom.unitInches.className = 'px-2.5 py-1 rounded bg-blue-600 text-white transition-colors';
+        dom.unitCm.className = 'px-2.5 py-1 rounded text-gray-400 hover:text-white transition-colors';
+        syncAll();
+      });
+      dom.unitCm.addEventListener('click', () => {
+        state.unit = 'cm';
+        dom.unitCm.className = 'px-2.5 py-1 rounded bg-blue-600 text-white transition-colors';
+        dom.unitInches.className = 'px-2.5 py-1 rounded text-gray-400 hover:text-white transition-colors';
+        syncAll();
+      });
+
+      // 3D vs 2D Toggle
+      dom.viewMode3D.addEventListener('click', () => {
+        state.viewMode = '3d';
+        dom.viewMode3D.className = 'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 bg-blue-600 text-white shadow-sm';
+        dom.viewMode2D.className = 'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 text-gray-400 hover:text-white';
+        dom.canvas3dContainer.classList.remove('hidden');
+        dom.controlsOverlay3d.classList.remove('hidden');
+        dom.canvas2dContainer.classList.add('hidden');
+        onWindowResize();
+      });
+
+      dom.viewMode2D.addEventListener('click', () => {
+        state.viewMode = '2d';
+        dom.viewMode2D.className = 'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 bg-blue-600 text-white shadow-sm';
+        dom.viewMode3D.className = 'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 text-gray-400 hover:text-white';
+        dom.canvas3dContainer.classList.add('hidden');
+        dom.controlsOverlay3d.classList.add('hidden');
+        dom.canvas2dContainer.classList.remove('hidden');
+        render2DElevation();
+      });
+
+      // Camera preset shortcuts
+      dom.resetCamBtn.addEventListener('click', () => setCameraPreset('iso'));
+      dom.camFrontBtn.addEventListener('click', () => setCameraPreset('front'));
+      dom.camIsoBtn.addEventListener('click', () => setCameraPreset('iso'));
+      dom.camSideBtn.addEventListener('click', () => setCameraPreset('side'));
+    }
+
+    /* =========================================================
+       Application Lifecycle Initialization
+       ========================================================= */
+    window.onload = function () {
+      init3D();
+      autoCenterTv();
+      setupEventListeners();
+      syncAll();
+      animate();
+    };
+  </script>
+</body>
+</html>
