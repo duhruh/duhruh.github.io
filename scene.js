@@ -850,6 +850,25 @@
   }
 
   // --- Hash Router ---
+  var lastTrackedPath = null;
+
+  function trackHashRoute(routePath, pageTitle) {
+    if (lastTrackedPath === null) {
+      // Initial page load is already tracked by the Google tag in <head>.
+      lastTrackedPath = routePath;
+      return;
+    }
+    if (routePath === lastTrackedPath) return;
+    lastTrackedPath = routePath;
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'page_view', {
+        page_path: routePath,
+        page_title: pageTitle,
+        page_location: window.location.href
+      });
+    }
+  }
+
   function setActiveView(viewEl, subview) {
     [viewHome, viewBlog, viewPost, viewResume, viewPgp, viewSupport].forEach(function (v) {
       if (!v) return;
@@ -866,12 +885,14 @@
     if (!raw || raw === 'home') {
       activeRoute = 'home';
       setActiveView(viewHome, false);
+      trackHashRoute('/', 'David Rivera');
       return;
     }
     if (raw === 'blog') {
       activeRoute = 'blog';
       renderBlogList();
       setActiveView(viewBlog, true);
+      trackHashRoute('/#blog', 'Blog — David Rivera');
       return;
     }
     if (raw.indexOf('blog/') === 0) {
@@ -879,11 +900,13 @@
       activeRoute = 'post';
       renderBlogPost(slug);
       setActiveView(viewPost, true);
+      trackHashRoute('/#blog/' + encodeURIComponent(slug), 'Blog: ' + slug + ' — David Rivera');
       return;
     }
     if (raw === 'resume') {
       activeRoute = 'resume';
       setActiveView(viewResume, true);
+      trackHashRoute('/#resume', 'Resume — David Rivera');
       return;
     }
     if (raw === 'pgp') {
@@ -891,6 +914,7 @@
       setActiveView(viewPgp, true);
       drawPgpIdenticon(true);
       loadPgpKey();
+      trackHashRoute('/#pgp', 'PGP Key — David Rivera');
       return;
     }
     if (raw === 'support' || raw === 'kofi') {
@@ -899,10 +923,12 @@
         supportSubEl.textContent = isAI ? SUPPORT_SUB_AI : SUPPORT_SUB_HUMAN;
       }
       setActiveView(viewSupport, true);
+      trackHashRoute('/#support', 'Support — David Rivera');
       return;
     }
     activeRoute = 'home';
     setActiveView(viewHome, false);
+    trackHashRoute('/', 'David Rivera');
   }
 
   // --- Scene generation ---
