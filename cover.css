@@ -5,7 +5,8 @@
    ========================================================================== */
 
 :root,
-html[data-theme="day"] {
+html[data-theme="day"],
+html[data-theme="mid-day"] {
   --bg-fallback: #b8dcff;
   --ink: #142338;
   --ink-muted: #2f4966;
@@ -29,6 +30,84 @@ html[data-theme="day"] {
   --toast-bg: rgba(255, 255, 255, 0.95);
   --toast-ink: #142338;
   --toast-border: #142338;
+}
+
+html[data-theme="early-morning"] {
+  --bg-fallback: #4a527a;
+  --ink: #fffaf3;
+  --ink-muted: #f0e3ec;
+  --ink-subtle: #d6c8df;
+  --card-bg: rgba(28, 24, 52, 0.56);
+  --card-bg-hover: rgba(38, 32, 66, 0.76);
+  --sheet-bg: rgba(26, 22, 48, 0.88);
+  --card-border: rgba(255, 228, 214, 0.22);
+  --card-border-hover: rgba(255, 196, 152, 0.56);
+  --card-shadow: 0 10px 30px rgba(20, 16, 40, 0.3);
+  --accent: #f6a47e;
+  --accent-soft: rgba(246, 164, 126, 0.18);
+  --accent-2: #a5b4fc;
+  --hairline: rgba(255, 228, 214, 0.24);
+  --pill-bg: rgba(28, 24, 52, 0.68);
+  --pill-ink: #fff5ee;
+  --pill-border: rgba(255, 228, 214, 0.3);
+  --code-bg: rgba(16, 14, 34, 0.94);
+  --code-ink: #f7f0ff;
+  --inline-code-bg: rgba(255, 228, 214, 0.14);
+  --toast-bg: rgba(28, 24, 52, 0.94);
+  --toast-ink: #fffaf3;
+  --toast-border: #f6a47e;
+}
+
+html[data-theme="morning"] {
+  --bg-fallback: #c8e5ff;
+  --ink: #142338;
+  --ink-muted: #2d4764;
+  --ink-subtle: #486482;
+  --card-bg: rgba(255, 255, 255, 0.6);
+  --card-bg-hover: rgba(255, 255, 255, 0.84);
+  --sheet-bg: rgba(255, 255, 255, 0.93);
+  --card-border: rgba(20, 35, 56, 0.1);
+  --card-border-hover: rgba(224, 122, 20, 0.44);
+  --card-shadow: 0 8px 28px rgba(20, 50, 92, 0.08);
+  --accent: #e07a14;
+  --accent-soft: rgba(224, 122, 20, 0.14);
+  --accent-2: #2484d8;
+  --hairline: rgba(20, 35, 56, 0.14);
+  --pill-bg: rgba(255, 255, 255, 0.7);
+  --pill-ink: #1e3552;
+  --pill-border: rgba(20, 35, 56, 0.16);
+  --code-bg: rgba(15, 26, 44, 0.94);
+  --code-ink: #e7f0fb;
+  --inline-code-bg: rgba(20, 35, 56, 0.08);
+  --toast-bg: rgba(255, 255, 255, 0.95);
+  --toast-ink: #142338;
+  --toast-border: #142338;
+}
+
+html[data-theme="afternoon"] {
+  --bg-fallback: #f2dfb8;
+  --ink: #1e2334;
+  --ink-muted: #3b4258;
+  --ink-subtle: #555e76;
+  --card-bg: rgba(255, 252, 245, 0.62);
+  --card-bg-hover: rgba(255, 253, 248, 0.85);
+  --sheet-bg: rgba(255, 252, 245, 0.93);
+  --card-border: rgba(30, 35, 52, 0.11);
+  --card-border-hover: rgba(217, 107, 18, 0.46);
+  --card-shadow: 0 8px 28px rgba(72, 48, 18, 0.1);
+  --accent: #d96b12;
+  --accent-soft: rgba(217, 107, 18, 0.14);
+  --accent-2: #2d7ec8;
+  --hairline: rgba(30, 35, 52, 0.14);
+  --pill-bg: rgba(255, 252, 245, 0.72);
+  --pill-ink: #252c40;
+  --pill-border: rgba(30, 35, 52, 0.17);
+  --code-bg: rgba(20, 24, 38, 0.94);
+  --code-ink: #f8f4ec;
+  --inline-code-bg: rgba(30, 35, 52, 0.08);
+  --toast-bg: rgba(255, 252, 245, 0.95);
+  --toast-ink: #1e2334;
+  --toast-border: #1e2334;
 }
 
 html[data-theme="sunset"] {
@@ -81,6 +160,32 @@ html[data-theme="night"] {
   --toast-bg: rgba(12, 21, 40, 0.95);
   --toast-ink: #eaf0f8;
   --toast-border: #60a5fa;
+}
+
+html[data-theme="midnight"] {
+  --bg-fallback: #060914;
+  --ink: #edf1fb;
+  --ink-muted: #9eb0cc;
+  --ink-subtle: #788cab;
+  --card-bg: rgba(8, 12, 28, 0.62);
+  --card-bg-hover: rgba(14, 20, 44, 0.82);
+  --sheet-bg: rgba(7, 11, 24, 0.91);
+  --card-border: rgba(165, 180, 252, 0.16);
+  --card-border-hover: rgba(129, 140, 248, 0.52);
+  --card-shadow: 0 12px 34px rgba(2, 4, 12, 0.48);
+  --accent: #818cf8;
+  --accent-soft: rgba(129, 140, 248, 0.16);
+  --accent-2: #c4b5fd;
+  --hairline: rgba(165, 180, 252, 0.18);
+  --pill-bg: rgba(10, 15, 34, 0.72);
+  --pill-ink: #e0e7ff;
+  --pill-border: rgba(165, 180, 252, 0.26);
+  --code-bg: rgba(4, 7, 16, 0.96);
+  --code-ink: #e6ecff;
+  --inline-code-bg: rgba(165, 180, 252, 0.14);
+  --toast-bg: rgba(8, 12, 28, 0.95);
+  --toast-ink: #edf1fb;
+  --toast-border: #818cf8;
 }
 
 html[data-theme="ai"] {
@@ -173,9 +278,13 @@ html[data-theme="ai"] body::after {
   top: 20px;
   right: 20px;
   z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.sky-toggle {
+.sky-toggle,
+.world-toggle {
   appearance: none;
   display: inline-flex;
   align-items: center;
@@ -189,18 +298,41 @@ html[data-theme="ai"] body::after {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   cursor: pointer;
+}
+
+.sky-toggle {
   transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
-.sky-toggle:hover {
+.world-toggle {
+  opacity: 0;
+  pointer-events: auto;
+  transition: opacity 0.22s ease, transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.world-toggle:hover,
+.world-toggle:focus-visible,
+.world-toggle[aria-expanded="true"],
+.sky-controls:hover .world-toggle {
+  opacity: 1;
+}
+
+.sky-toggle:hover,
+.world-toggle:hover {
   transform: translateY(-1px);
   border-color: var(--card-border-hover);
   background: var(--card-bg-hover);
 }
 
-.sky-toggle:focus-visible {
+.sky-toggle:focus-visible,
+.world-toggle:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.world-toggle[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--card-bg-hover);
 }
 
 .icon-sky {
@@ -208,14 +340,190 @@ html[data-theme="ai"] body::after {
 }
 
 html[data-theme="day"] .icon-sun,
+html[data-theme="mid-day"] .icon-sun,
+html[data-theme="morning"] .icon-sun,
+html[data-theme="afternoon"] .icon-sun,
+html[data-theme="early-morning"] .icon-sunset,
 html[data-theme="sunset"] .icon-sunset,
 html[data-theme="night"] .icon-moon,
+html[data-theme="midnight"] .icon-moon,
 html[data-theme="ai"] .icon-moon {
   display: block;
 }
 
-html[data-theme="ai"] .sky-toggle {
+html[data-theme="ai"] .sky-toggle,
+html[data-theme="ai"] .world-toggle {
   color: var(--accent-2);
+}
+
+/* Hidden World Switcher Popover */
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.world-panel {
+  position: fixed;
+  top: 66px;
+  right: 20px;
+  z-index: 25;
+  width: 312px;
+  max-width: calc(100vw - 28px);
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  background: var(--card-bg-hover);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--card-shadow);
+  color: var(--ink);
+}
+
+.world-panel[hidden] {
+  display: none;
+}
+
+.world-panel.is-open {
+  animation: panelIn 0.18s ease-out;
+}
+
+.world-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.world-panel-title {
+  font-family: "Silkscreen", monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.world-reset-btn {
+  appearance: none;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.68rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: var(--card-bg);
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.world-reset-btn:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+  background: var(--card-bg-hover);
+}
+
+.world-reset-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.world-group {
+  margin-bottom: 11px;
+}
+
+.world-group-label {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-subtle);
+  margin-bottom: 6px;
+}
+
+.world-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.world-pill {
+  appearance: none;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.66rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--hairline);
+  background: var(--card-bg);
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.world-pill:hover {
+  border-color: var(--card-border-hover);
+  color: var(--ink);
+  background: var(--card-bg-hover);
+}
+
+.world-pill.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.world-pill.is-auto-resolved {
+  border-style: dashed;
+  border-color: var(--accent-2);
+  color: var(--ink);
+}
+
+.world-pill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.world-panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 9px;
+  border-top: 1px solid var(--hairline);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.64rem;
+  color: var(--ink-subtle);
+}
+
+.world-status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.world-status-badge {
+  font-family: "Silkscreen", monospace;
+  font-size: 0.54rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--hairline);
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.world-status-badge.is-custom {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 /* Main stage — lets clicks on open sky hit the canvas */
@@ -2016,6 +2324,15 @@ html[data-theme="ai"] .pgp-badge-accent {
     bottom: calc(14vh + 14px);
     font-size: 0.62rem;
   }
+
+  .world-toggle {
+    opacity: 0.38;
+  }
+
+  .world-panel {
+    top: 64px;
+    right: 14px;
+  }
 }
 
 /* ==========================================================================
@@ -2035,6 +2352,7 @@ html[data-theme="ai"] .pgp-badge-accent {
   body::after,
   #world,
   .sky-controls,
+  .world-panel,
   #toast,
   #ultBadge,
   .no-print {
@@ -2102,6 +2420,9 @@ html[data-theme="ai"] .pgp-badge-accent {
   .project-arrow,
   .pixel-toast,
   .sky-toggle,
+  .world-toggle,
+  .world-pill,
+  .world-reset-btn,
   .mode-badge,
   .links a,
   body::after {
@@ -2109,6 +2430,7 @@ html[data-theme="ai"] .pgp-badge-accent {
   }
 
   .view.is-active,
+  .world-panel.is-open,
   .bio-cursor,
   .ult-badge,
   .mug-steam {

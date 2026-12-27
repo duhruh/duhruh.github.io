@@ -1,8 +1,10 @@
 (function () {
   'use strict';
 
+  var WC = window.WorldConfig || null;
+  var WS = window.WorldSprites || null;
   var PIXEL = 4;
-  var SKY_CYCLE = ['day', 'sunset', 'night'];
+  var SKY_CYCLE = WC ? WC.TIMES.slice() : ['early-morning', 'morning', 'mid-day', 'afternoon', 'sunset', 'night', 'midnight'];
   var KONAMI = [
     'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown',
     'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight',
@@ -118,7 +120,7 @@
     'Context window refreshed.'
   ];
 
-  var CLOUD_SHAPES = [
+  var CLOUD_SHAPES = (WS && WS.CLOUD_SHAPES) ? WS.CLOUD_SHAPES : [
     [
       '   XXXX     ',
       '  XXXXXX XX ',
@@ -139,7 +141,7 @@
     ]
   ];
 
-  var DUCK_SPRITE = [
+  var DUCK_SPRITE = (WS && WS.DUCK) ? WS.DUCK : [
     '   YYY   ',
     '  YYEYYOO',
     '  YYYYY  ',
@@ -148,7 +150,7 @@
     ' SSSSSSS '
   ];
 
-  var BALLOON_SPRITE = [
+  var BALLOON_SPRITE = (WS && WS.BALLOON) ? WS.BALLOON : [
     '  MMM  ',
     ' MSMMS ',
     'MMSMSMM',
@@ -160,13 +162,13 @@
     '  bbb  '
   ];
 
-  var BALLOON_PALETTES = [
+  var BALLOON_PALETTES = (WS && WS.BALLOON_PALETTES) ? WS.BALLOON_PALETTES : [
     { main: '#fb7185', stripe: '#fbbf24', dark: '#be123c', rope: '#e5d4c0', basket: '#92400e', basketShade: '#713f12' },
     { main: '#f97316', stripe: '#fef3c7', dark: '#c2410c', rope: '#e5d4c0', basket: '#92400e', basketShade: '#713f12' },
     { main: '#a78bfa', stripe: '#fbbf24', dark: '#6d28d9', rope: '#e5d4c0', basket: '#78350f', basketShade: '#451a03' }
   ];
 
-  var OWL_FRAMES = [
+  var OWL_FRAMES = (WS && WS.OWL_FRAMES) ? WS.OWL_FRAMES : [
     [
       ' W   B B ',
       ' WW BBBEK',
@@ -185,7 +187,7 @@
     ]
   ];
 
-  var UFO_SPRITE = [
+  var UFO_SPRITE = (WS && WS.UFO) ? WS.UFO : [
     '   GGGGG   ',
     '  GDDDDDG  ',
     ' MMMMMMMMM ',
@@ -197,6 +199,8 @@
   var ctx = canvas.getContext('2d');
   var stageEl = document.querySelector('.stage');
   var skyToggle = document.getElementById('skyToggle');
+  var worldToggle = document.getElementById('worldToggle');
+  var worldPanel = document.getElementById('worldPanel');
   var avatarFlip = document.getElementById('avatarFlip');
   var modeBadge = document.getElementById('modeBadge');
   var bioText = document.getElementById('bioText');
@@ -236,14 +240,26 @@
   var waterH = 12;
   var grassY = 184;
 
-  var currentTheme = document.documentElement.getAttribute('data-theme') || 'day';
-  var savedSkyTheme = SKY_CYCLE.indexOf(currentTheme) !== -1 ? currentTheme : 'day';
+  var currentTheme = document.documentElement.getAttribute('data-theme') || 'mid-day';
+  if (currentTheme === 'day') currentTheme = 'mid-day';
   var isAI = currentTheme === 'ai';
+  var overrides = { time: null, season: null, weather: null, holiday: null };
+  var resolved = {
+    time: WC ? WC.getTimeOfDay() : (SKY_CYCLE.indexOf(currentTheme) !== -1 ? currentTheme : 'mid-day'),
+    season: WC ? WC.getSeason() : 'spring',
+    weather: WC ? WC.getSeededWeather(WC.getSeason()) : 'clear',
+    holiday: WC ? WC.getHoliday() : 'none'
+  };
+  var savedSkyTheme = resolved.time;
   var activeRoute = 'home';
 
   var clouds = [];
   var stars = [];
+  var shootingStars = [];
   var birds = [];
+  var geese = [];
+  var dragonflies = [];
+  var wildflowers = [];
   var lanterns = [];
   var balloons = [];
   var fireflies = [];
@@ -255,10 +271,23 @@
   var grassBlades = [];
   var glints = [];
 
+  var moonPhase = 0;
+  var ducklingHops = [0, 0];
   var pointer = { x: -999, y: -999, active: false };
+  var pointerDownHandled = false;
+  var pointerDownPos = { x: 0, y: 0 };
+  var didDragSnowball = false;
+  var suppressNextClick = false;
   var nextBalloonAt = 0;
   var nextOwlAt = 0;
   var nextUfoAt = 0;
+  var nextShootingStarAt = 0;
+  var nextGooseAt = 0;
+  var nextDragonflyAt = 0;
+
+  var weatherEngine = null;
+  var holidayEngine = null;
+  var worldControls = null;
 
   var duck = {
     x: 40,
@@ -416,6 +445,145 @@
     }, 150);
   }
 
+  function playSound(name) {
+    if (name === 'crunch') {
+      playTone(180 + Math.random() * 90, 95, 0.045, 'triangle', 0.012);
+    } else if (name === 'splash') {
+      playTone(340, 120, 0.12, 'sawtooth', 0.018);
+      setTimeout(function () { playTone(560, 240, 0.08, 'sine', 0.014); }, 40);
+    } else if (name === 'thunder') {
+      playTone(110, 36, 0.42, 'sawtooth', 0.032);
+      setTimeout(function () { playTone(82, 32, 0.34, 'triangle', 0.022); }, 90);
+    } else if (name === 'chime') {
+      playTone(587.33, 587.33, 0.11, 'sine', 0.022);
+      setTimeout(function () { playTone(880, 880, 0.18, 'sine', 0.022); }, 80);
+    } else if (name === 'rainbow') {
+      var rNotes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+      rNotes.forEach(function (n, idx) {
+        setTimeout(function () { playTone(n, n, 0.14, 'sine', 0.02); }, idx * 70);
+      });
+    } else if (name === 'bonk') {
+      playTone(260, 110, 0.09, 'square', 0.024);
+    } else if (name === 'pop') {
+      playTone(460, 720, 0.06, 'sine', 0.02);
+    } else if (name === 'jingle') {
+      var jNotes = [659.25, 659.25, 659.25, 783.99];
+      jNotes.forEach(function (n, idx) {
+        setTimeout(function () { playTone(n, n, 0.09, 'triangle', 0.022); }, idx * 95);
+      });
+    } else if (name === 'gobble') {
+      playTone(410, 520, 0.055, 'square', 0.018);
+      setTimeout(function () { playTone(460, 340, 0.065, 'square', 0.018); }, 55);
+      setTimeout(function () { playTone(430, 540, 0.06, 'square', 0.016); }, 115);
+    } else if (name === 'partyHorn') {
+      playTone(260, 540, 0.18, 'sawtooth', 0.022);
+      setTimeout(function () { playTone(523.25, 783.99, 0.22, 'triangle', 0.022); }, 90);
+    } else if (name === 'coin') {
+      playTone(987.77, 987.77, 0.07, 'square', 0.02);
+      setTimeout(function () { playTone(1318.5, 1318.5, 0.18, 'square', 0.02); }, 65);
+    } else if (name === 'fireworkPop') {
+      playTone(300, 62, 0.2, 'sawtooth', 0.026);
+      setTimeout(function () { playTone(980, 420, 0.1, 'triangle', 0.012); }, 35);
+    }
+  }
+
+  function getActivePalette() {
+    if (WC && typeof WC.getComposedPalette === 'function') {
+      return WC.getComposedPalette(resolved.time, resolved.season, resolved.weather, resolved.holiday, isAI);
+    }
+    if (currentTheme === 'ai') return PALETTES.ai;
+    if (currentTheme === 'sunset') return PALETTES.sunset;
+    if (currentTheme === 'night' || currentTheme === 'midnight') return PALETTES.night;
+    return PALETTES.day;
+  }
+
+  function getDuckHatKey() {
+    if (holidayEngine && typeof holidayEngine.getDuckCostume === 'function') {
+      var hHat = holidayEngine.getDuckCostume();
+      if (hHat) return hHat;
+    }
+    if (resolved.weather === 'storm') return 'raincoat';
+    if (resolved.season === 'winter') return 'scarf';
+    if (resolved.season === 'summer' && (resolved.time === 'mid-day' || resolved.time === 'afternoon') && (resolved.weather === 'clear' || resolved.weather === 'partly-cloudy')) {
+      return 'sunglasses';
+    }
+    return null;
+  }
+
+  function resolveWorld() {
+    var season = overrides.season || (WC ? WC.getSeason() : 'spring');
+    var time = overrides.time || (WC ? WC.getTimeOfDay() : 'mid-day');
+    var weather = overrides.weather || (WC ? WC.getSeededWeather(season) : 'clear');
+    var holiday = overrides.holiday || (WC ? WC.getHoliday() : 'none');
+    return { time: time, season: season, weather: weather, holiday: holiday };
+  }
+
+  function getWorldHostState() {
+    return {
+      logicalW: logicalW,
+      logicalH: logicalH,
+      horizonY: horizonY,
+      waterH: waterH,
+      grassY: grassY,
+      time: resolved.time,
+      season: resolved.season,
+      weather: resolved.weather,
+      holiday: resolved.holiday,
+      isAI: isAI,
+      elapsed: elapsed,
+      reducedMotion: reducedMotion,
+      palette: getActivePalette(),
+      duckMetrics: getDuckMetrics(),
+      pointer: pointer
+    };
+  }
+
+  function applyWorldState(prevState) {
+    var next = resolveWorld();
+    var isInit = prevState === null;
+    var prev = isInit
+      ? { time: null, season: null, weather: null, holiday: null, isAI: false }
+      : (prevState || {
+          time: resolved.time,
+          season: resolved.season,
+          weather: resolved.weather,
+          holiday: resolved.holiday,
+          isAI: isAI
+        });
+    resolved = next;
+    savedSkyTheme = resolved.time;
+    currentTheme = isAI ? 'ai' : resolved.time;
+    document.documentElement.setAttribute('data-theme', currentTheme);
+
+    if (weatherEngine && typeof weatherEngine.onEnvironmentChange === 'function') {
+      weatherEngine.onEnvironmentChange(prev, {
+        time: resolved.time,
+        season: resolved.season,
+        weather: resolved.weather,
+        holiday: resolved.holiday,
+        isAI: isAI
+      });
+    }
+    if (holidayEngine && typeof holidayEngine.onHolidayChange === 'function') {
+      if (isInit || prev.holiday !== resolved.holiday) {
+        holidayEngine.onHolidayChange(resolved.holiday);
+      }
+    }
+
+    scheduleAmbientForTheme(currentTheme);
+    if (resolved.season === 'spring' && wildflowers.length === 0) {
+      buildWildflowers();
+    } else if (resolved.season !== 'spring') {
+      wildflowers = [];
+    }
+
+    if (worldControls && typeof worldControls.syncUI === 'function') {
+      worldControls.syncUI();
+    }
+    if (activeRoute === 'pgp') drawPgpIdenticon(false);
+    if (reducedMotion) render();
+  }
+
   function segmentHitsBox(x1, y1, x2, y2, bx, by, bw, bh) {
     var dx = x2 - x1;
     var dy = y2 - y1;
@@ -465,11 +633,12 @@
   }
 
   function scheduleAmbientForTheme(theme) {
+    var isNightish = (theme === 'night' || theme === 'midnight');
     if (theme !== 'sunset') {
       lanterns = [];
       balloons = [];
     }
-    if (theme !== 'night') {
+    if (!isNightish) {
       fireflies = [];
       owls = [];
     }
@@ -477,12 +646,26 @@
       lasers = [];
       ufos = [];
     }
+    if (!isNightish) {
+      shootingStars = [];
+    }
     if (theme === 'sunset') {
       nextBalloonAt = elapsed + 6 + Math.random() * 6;
-    } else if (theme === 'night') {
+    } else if (isNightish) {
       nextOwlAt = elapsed + 5 + Math.random() * 6;
+      nextShootingStarAt = elapsed + (theme === 'midnight' ? 4 + Math.random() * 6 : 12 + Math.random() * 12);
     } else if (theme === 'ai') {
       nextUfoAt = elapsed + 3.5 + Math.random() * 3.5;
+    }
+    if (resolved.season === 'fall') {
+      nextGooseAt = elapsed + 4 + Math.random() * 6;
+    } else {
+      geese = [];
+    }
+    if (resolved.season === 'summer') {
+      nextDragonflyAt = elapsed + 2 + Math.random() * 4;
+    } else {
+      dragonflies = [];
     }
   }
 
@@ -609,27 +792,48 @@
 
   // --- Theme & AI persona ---
   function applyTheme(theme) {
-    currentTheme = theme;
-    document.documentElement.setAttribute('data-theme', theme);
-    scheduleAmbientForTheme(theme);
-    if (activeRoute === 'pgp') drawPgpIdenticon(false);
-    if (reducedMotion) render();
+    var prev = {
+      time: resolved.time,
+      season: resolved.season,
+      weather: resolved.weather,
+      holiday: resolved.holiday,
+      isAI: isAI
+    };
+    if (theme === 'ai') {
+      isAI = true;
+    } else {
+      isAI = false;
+      var mapped = theme === 'day' ? 'mid-day' : theme;
+      if (SKY_CYCLE.indexOf(mapped) !== -1) {
+        overrides.time = mapped;
+        savedSkyTheme = mapped;
+      }
+    }
+    applyWorldState(prev);
   }
 
   function cycleSky() {
+    var prev = {
+      time: resolved.time,
+      season: resolved.season,
+      weather: resolved.weather,
+      holiday: resolved.holiday,
+      isAI: isAI
+    };
+    var baseIdx = SKY_CYCLE.indexOf(resolved.time);
+    var next = SKY_CYCLE[(baseIdx + 1) % SKY_CYCLE.length];
     if (isAI) {
-      var nextFromSaved = SKY_CYCLE[(SKY_CYCLE.indexOf(savedSkyTheme) + 1) % SKY_CYCLE.length];
-      savedSkyTheme = nextFromSaved;
       isAI = false;
       updatePersonaUI(false, false);
-      applyTheme(savedSkyTheme);
-      showToast('sky: ' + savedSkyTheme, 1400);
-      return;
     }
-    var idx = SKY_CYCLE.indexOf(currentTheme);
-    var next = SKY_CYCLE[(idx + 1) % SKY_CYCLE.length];
+    overrides.time = next;
     savedSkyTheme = next;
-    applyTheme(next);
+    if (worldControls && typeof worldControls.setOverrides === 'function') {
+      worldControls.setOverrides(overrides);
+    }
+    applyWorldState(prev);
+    var label = (WC && WC.TIME_LABELS && WC.TIME_LABELS[next]) ? WC.TIME_LABELS[next] : next;
+    showToast('sky: ' + label.toLowerCase(), 1400);
   }
 
   function updatePersonaUI(aiOn, animate) {
@@ -661,16 +865,16 @@
   }
 
   function toggleAI() {
+    var prev = {
+      time: resolved.time,
+      season: resolved.season,
+      weather: resolved.weather,
+      holiday: resolved.holiday,
+      isAI: isAI
+    };
     isAI = !isAI;
     updatePersonaUI(isAI, true);
-    if (isAI) {
-      if (SKY_CYCLE.indexOf(currentTheme) !== -1) {
-        savedSkyTheme = currentTheme;
-      }
-      applyTheme('ai');
-    } else {
-      applyTheme(savedSkyTheme);
-    }
+    applyWorldState(prev);
     playFlipChime(isAI);
   }
 
@@ -885,7 +1089,10 @@
   function getPgpPalette() {
     if (currentTheme === 'ai') return { bg: '#050c16', primary: '#38f2c8', secondary: '#e84855', muted: '#183850' };
     if (currentTheme === 'sunset') return { bg: '#160f26', primary: '#fbbf24', secondary: '#fb7185', muted: '#3b2548' };
+    if (currentTheme === 'midnight') return { bg: '#060914', primary: '#818cf8', secondary: '#c4b5fd', muted: '#1c2448' };
     if (currentTheme === 'night') return { bg: '#081020', primary: '#60a5fa', secondary: '#a5c9ff', muted: '#1c3258' };
+    if (currentTheme === 'early-morning') return { bg: '#1d1c32', primary: '#e06b58', secondary: '#a5b4fc', muted: '#353152' };
+    if (currentTheme === 'afternoon') return { bg: '#1d1c28', primary: '#f59e0b', secondary: '#60a5fa', muted: '#3b3545' };
     return { bg: '#0f1c2e', primary: '#38bdf8', secondary: '#f59e0b', muted: '#1e3552' };
   }
 
@@ -1093,6 +1300,20 @@
     };
   }
 
+  function buildWildflowers() {
+    wildflowers = [];
+    if (resolved.season !== 'spring') return;
+    var count = Math.max(8, Math.floor(logicalW / 18));
+    for (var i = 0; i < count; i++) {
+      wildflowers.push({
+        x: Math.floor(6 + Math.random() * Math.max(10, logicalW - 12)),
+        yOffset: Math.floor(Math.random() * Math.min(8, Math.max(2, logicalH - grassY - 2))),
+        colorIdx: Math.floor(Math.random() * 4),
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
   function initWorld() {
     stars = [];
     var safeBottom = Math.max(20, Math.floor(horizonY * 0.72));
@@ -1133,6 +1354,7 @@
       });
     }
 
+    buildWildflowers();
     duck.x = Math.min(logicalW - 20, Math.max(20, Math.floor(logicalW * 0.24)));
     scheduleAmbientForTheme(currentTheme);
   }
@@ -1150,13 +1372,20 @@
     waterH = Math.max(6, Math.floor(logicalH * 0.055));
     grassY = horizonY + waterH;
 
+    if (weatherEngine && typeof weatherEngine.resize === 'function') {
+      weatherEngine.resize(logicalW, logicalH, horizonY, waterH, grassY);
+    }
+    if (holidayEngine && typeof holidayEngine.resize === 'function') {
+      holidayEngine.resize(logicalW, logicalH, horizonY, waterH, grassY);
+    }
+
     initWorld();
     render();
   }
 
   // --- Spawners ---
   function spawnCloudPoof(cloud, fromLaser) {
-    var pal = PALETTES[currentTheme];
+    var pal = getActivePalette();
     var cx = cloud.x + (cloud.w * cloud.scale) / 2;
     var cy = cloud.y + (cloud.h * cloud.scale) / 2;
     var count = fromLaser ? 14 : 10;
@@ -1433,7 +1662,8 @@
   }
 
   function spawnLeafParticles(x, y) {
-    var pal = PALETTES[currentTheme];
+    var pal = getActivePalette();
+    var leafCols = (resolved.season === 'fall' && pal.leafColors && pal.leafColors.length) ? pal.leafColors : null;
     var count = Math.random() > 0.4 ? 2 : 1;
     for (var i = 0; i < count; i++) {
       particles.push({
@@ -1445,9 +1675,58 @@
         life: 0,
         maxLife: 0.45 + Math.random() * 0.25,
         size: 1,
-        color: i === 0 ? pal.blade : pal.grassTop
+        color: leafCols ? leafCols[Math.floor(Math.random() * leafCols.length)] : (i === 0 ? pal.blade : pal.grassTop)
       });
     }
+  }
+
+  function spawnShootingStar() {
+    var startX = Math.random() * logicalW * 0.72 + logicalW * 0.08;
+    var startY = Math.random() * horizonY * 0.34 + 6;
+    var dir = Math.random() > 0.3 ? 1 : -1;
+    var spd = 72 + Math.random() * 34;
+    shootingStars.push({
+      x: startX,
+      y: startY,
+      vx: dir * spd,
+      vy: spd * (0.32 + Math.random() * 0.22),
+      life: 0,
+      maxLife: 0.85 + Math.random() * 0.45,
+      trailLen: 12 + Math.random() * 8
+    });
+  }
+
+  function spawnGooseFlock() {
+    var fromLeft = Math.random() > 0.5;
+    var dir = fromLeft ? 1 : -1;
+    var baseY = Math.floor(horizonY * (0.14 + Math.random() * 0.28));
+    var baseX = fromLeft ? -14 : logicalW + 14;
+    var count = 5;
+    for (var i = 0; i < count; i++) {
+      var rank = Math.ceil(i / 2);
+      var side = i === 0 ? 0 : (i % 2 === 1 ? -1 : 1);
+      geese.push({
+        x: baseX - dir * rank * 7,
+        y: baseY + side * rank * 4,
+        vx: dir * (16 + Math.random() * 2),
+        dir: dir,
+        flap: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function spawnDragonfly() {
+    var fromLeft = Math.random() > 0.5;
+    var dir = fromLeft ? 1 : -1;
+    dragonflies.push({
+      x: fromLeft ? -6 : logicalW + 6,
+      y: horizonY + 1 + Math.floor(Math.random() * Math.max(2, waterH - 4)),
+      vx: dir * (14 + Math.random() * 10),
+      dir: dir,
+      phase: Math.random() * Math.PI * 2,
+      life: 0,
+      maxLife: 12
+    });
   }
 
   function spawnFirework(x, y) {
@@ -1497,6 +1776,10 @@
   function triggerDuckReaction(withSound) {
     duck.hopTime = 0.42;
     duck.boostTimer = 1.8;
+    if (resolved.season === 'spring') {
+      setTimeout(function () { ducklingHops[0] = 0.34; }, 95);
+      setTimeout(function () { ducklingHops[1] = 0.34; }, 190);
+    }
     var text = Math.random() > 0.42 ? 'quack' : '\u266a';
     popups.push({
       x: duck.x + 4,
@@ -1505,7 +1788,16 @@
       life: 0,
       maxLife: 1.0
     });
-    if (withSound) playQuack();
+    if (withSound) {
+      playQuack();
+      if (resolved.season === 'spring') {
+        setTimeout(function () { playTone(860, 560, 0.06, 'square', 0.016); }, 110);
+        setTimeout(function () { playTone(980, 640, 0.055, 'square', 0.014); }, 205);
+      }
+      if (resolved.holiday === 'new-years') {
+        playSound('partyHorn');
+      }
+    }
   }
 
   // --- Update loop ---
@@ -1514,19 +1806,25 @@
     gridOffset = (gridOffset + dt * 10) % 12;
     if (encounterCooldown > 0) encounterCooldown -= dt;
 
+    var cloudDir = (holidayEngine && typeof holidayEngine.isAprilFools === 'function' && holidayEngine.isAprilFools()) ? -1 : 1;
     for (var c = 0; c < clouds.length; c++) {
       var cl = clouds[c];
       if (!cl.alive) {
-        if (elapsed >= cl.respawnAt) clouds[c] = makeCloud();
+        if (elapsed >= cl.respawnAt) {
+          clouds[c] = makeCloud(cloudDir < 0 ? logicalW + 8 : undefined);
+        }
         continue;
       }
-      cl.x += cl.speed * dt;
-      if (cl.x > logicalW + 8) clouds[c] = makeCloud();
+      cl.x += cl.speed * cloudDir * dt;
+      if (cloudDir > 0 && cl.x > logicalW + 8) clouds[c] = makeCloud();
+      else if (cloudDir < 0 && cl.x < -cl.w * cl.scale - 8) clouds[c] = makeCloud(logicalW + 8);
     }
 
     duck.bobPhase += dt * 3.1;
     if (duck.hoverCooldown > 0) duck.hoverCooldown -= dt;
     if (duck.hopTime > 0) duck.hopTime = Math.max(0, duck.hopTime - dt);
+    if (ducklingHops[0] > 0) ducklingHops[0] = Math.max(0, ducklingHops[0] - dt);
+    if (ducklingHops[1] > 0) ducklingHops[1] = Math.max(0, ducklingHops[1] - dt);
     if (duck.visorFlash > 0) duck.visorFlash = Math.max(0, duck.visorFlash - dt);
     var spd = duck.speed;
     if (duck.boostTimer > 0) {
@@ -1597,10 +1895,58 @@
       }
     }
 
-    // Night: fireflies & occasional owl
-    if (currentTheme === 'night') {
+    // Night & Midnight: fireflies, occasional owl, shooting stars
+    if (currentTheme === 'night' || currentTheme === 'midnight') {
       if (owls.length === 0 && elapsed >= nextOwlAt) {
         spawnOwl();
+      }
+      if (shootingStars.length < 2 && elapsed >= nextShootingStarAt) {
+        spawnShootingStar();
+        nextShootingStarAt = elapsed + (currentTheme === 'midnight' ? 6 + Math.random() * 8 : 16 + Math.random() * 16);
+      }
+    }
+
+    for (var ssi = shootingStars.length - 1; ssi >= 0; ssi--) {
+      var ss = shootingStars[ssi];
+      ss.x += ss.vx * dt;
+      ss.y += ss.vy * dt;
+      ss.life += dt;
+      if (ss.life >= ss.maxLife || ss.x < -20 || ss.x > logicalW + 20 || ss.y > horizonY) {
+        shootingStars.splice(ssi, 1);
+      }
+    }
+
+    // Fall: migrating geese
+    if (resolved.season === 'fall') {
+      if (geese.length === 0 && elapsed >= nextGooseAt) {
+        spawnGooseFlock();
+        nextGooseAt = elapsed + 22 + Math.random() * 18;
+      }
+    }
+    for (var gi = geese.length - 1; gi >= 0; gi--) {
+      var gs = geese[gi];
+      gs.x += gs.vx * dt;
+      gs.y += Math.sin(elapsed * 2 + gi * 0.7) * 0.8 * dt;
+      gs.flap += dt * 7;
+      if ((gs.dir > 0 && gs.x > logicalW + 40) || (gs.dir < 0 && gs.x < -40)) {
+        geese.splice(gi, 1);
+      }
+    }
+
+    // Summer: skimming dragonflies
+    if (resolved.season === 'summer') {
+      if (dragonflies.length < 2 && elapsed >= nextDragonflyAt) {
+        spawnDragonfly();
+        nextDragonflyAt = elapsed + 7 + Math.random() * 9;
+      }
+    }
+    for (var dfi = dragonflies.length - 1; dfi >= 0; dfi--) {
+      var df = dragonflies[dfi];
+      df.life += dt;
+      df.x += df.vx * dt;
+      df.y += Math.sin(elapsed * 9 + df.phase) * 2.8 * dt;
+      if (df.life >= df.maxLife || df.x < -12 || df.x > logicalW + 12) {
+        dragonflies.splice(dfi, 1);
       }
     }
 
@@ -1705,7 +2051,28 @@
 
       if (hitUfo || lz.x < -16 || lz.x > logicalW + 16 || lz.y < -16 || lz.y > logicalH + 16) {
         lasers.splice(lsi, 1);
+        continue;
       }
+
+      if (weatherEngine && typeof weatherEngine.onLaserSegment === 'function') {
+        if (weatherEngine.onLaserSegment(prevX, prevY, lz.x, lz.y)) {
+          lasers.splice(lsi, 1);
+          continue;
+        }
+      }
+      if (holidayEngine && typeof holidayEngine.onLaserSegment === 'function') {
+        if (holidayEngine.onLaserSegment(prevX, prevY, lz.x, lz.y)) {
+          lasers.splice(lsi, 1);
+          continue;
+        }
+      }
+    }
+
+    if (weatherEngine && typeof weatherEngine.update === 'function') {
+      weatherEngine.update(dt);
+    }
+    if (holidayEngine && typeof holidayEngine.update === 'function') {
+      holidayEngine.update(dt);
     }
 
     for (var p = particles.length - 1; p >= 0; p--) {
@@ -1804,30 +2171,191 @@
     ctx.globalAlpha = 1;
   }
 
+  function drawShootingStars() {
+    for (var i = 0; i < shootingStars.length; i++) {
+      var ss = shootingStars[i];
+      var fade = Math.max(0, 1 - ss.life / ss.maxLife);
+      var len = Math.sqrt(ss.vx * ss.vx + ss.vy * ss.vy) || 1;
+      var ux = ss.vx / len;
+      var uy = ss.vy / len;
+      var steps = 8;
+      for (var s = 0; s <= steps; s++) {
+        var t = s / steps;
+        var px = Math.floor(ss.x - ux * ss.trailLen * (1 - t));
+        var py = Math.floor(ss.y - uy * ss.trailLen * (1 - t));
+        ctx.globalAlpha = fade * (0.18 + 0.82 * t);
+        ctx.fillStyle = s === steps ? '#ffffff' : (s > steps - 3 ? '#fef08a' : '#c7d2fe');
+        ctx.fillRect(px, py, s === steps ? 2 : 1, s === steps ? 2 : 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawPixelCircle(cx, cy, r, color, alpha) {
+    var ir = Math.floor(r);
+    var r2 = r * r;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    for (var dy = -ir; dy <= ir; dy++) {
+      var half = Math.floor(Math.sqrt(Math.max(0, r2 - dy * dy)));
+      if (half > 0) {
+        ctx.fillRect(cx - half, cy + dy, half * 2 + 1, 1);
+      } else if (r2 - dy * dy >= 0) {
+        ctx.fillRect(cx, cy + dy, 1, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function getCelestialBounds(pal) {
+    if (!pal || !pal.celestial || pal.celestial.type === 'none') return null;
+    if (isAI || resolved.weather === 'storm') return null;
+    var cel = pal.celestial;
+    var rows = null;
+    if (WS) {
+      if (cel.type === 'sun' && WS.SUN) rows = WS.SUN;
+      else if (cel.type === 'moon' && WS.MOON_PHASES) rows = WS.MOON_PHASES[moonPhase % WS.MOON_PHASES.length];
+    }
+    var baseW = (rows && rows[0]) ? rows[0].length : 9;
+    var baseH = rows ? rows.length : 9;
+    var scale = (cel.type === 'moon' && cel.size === 'large') ? 2 : 1;
+    var w = baseW * scale;
+    var h = baseH * scale;
+    var cx = Math.floor(cel.xFrac * logicalW);
+    var cy = Math.floor(cel.yFrac * horizonY);
+    return { x: cx - Math.floor(w / 2), y: cy - Math.floor(h / 2), cx: cx, cy: cy, w: w, h: h, scale: scale, cel: cel };
+  }
+
+  function drawCelestial(pal) {
+    var b = getCelestialBounds(pal);
+    if (!b || !WS || typeof WS.drawSprite !== 'function') return;
+    var cel = b.cel;
+    var cloudDim = (resolved.weather === 'rain' || resolved.weather === 'fog') ? 0.52 : (resolved.weather === 'partly-cloudy' ? 0.86 : 1);
+
+    // Soft stepped circular pixel glow (no boxy square corners)
+    var glowCol = cel.glow || cel.color || '#fde68a';
+    var baseR = Math.max(b.w, b.h) * 0.5;
+    drawPixelCircle(b.cx, b.cy, baseR + 4 * b.scale, glowCol, 0.09 * cloudDim);
+    drawPixelCircle(b.cx, b.cy, baseR + 2 * b.scale, glowCol, 0.15 * cloudDim);
+
+    if (cel.type === 'sun' && WS.SUN) {
+      WS.drawSprite(ctx, WS.SUN, {
+        R: cel.glow || '#fde047',
+        Y: cel.color || '#fbbf24',
+        L: '#fffbeb'
+      }, b.x, b.y, { scale: b.scale, alpha: cloudDim });
+    } else if (cel.type === 'moon' && WS.MOON_PHASES) {
+      var phaseRows = WS.MOON_PHASES[moonPhase % WS.MOON_PHASES.length];
+      var isHarvest = resolved.holiday === 'halloween' || cel.size === 'large';
+      WS.drawSprite(ctx, phaseRows, {
+        H: isHarvest ? '#fef3c7' : '#ffffff',
+        M: isHarvest ? '#fb923c' : '#f1f5f9',
+        S: isHarvest ? '#ea580c' : '#cbd5e1',
+        A: isHarvest ? '#fde047' : '#fef08a'
+      }, b.x, b.y, { scale: b.scale, alpha: cloudDim });
+    }
+  }
+
+  function drawGeese(pal) {
+    if (!geese.length || !WS || !WS.GOOSE_FRAMES) return;
+    for (var i = 0; i < geese.length; i++) {
+      var gs = geese[i];
+      var frame = Math.sin(gs.flap) > 0 ? WS.GOOSE_FRAMES[0] : WS.GOOSE_FRAMES[1];
+      WS.drawSprite(ctx, frame, { B: pal.bird || '#334155', W: '#e2e8f0' }, gs.x, gs.y, { flipX: gs.dir < 0 });
+    }
+  }
+
+  function drawDragonflies() {
+    if (!dragonflies.length || !WS || !WS.DRAGONFLY) return;
+    for (var i = 0; i < dragonflies.length; i++) {
+      var df = dragonflies[i];
+      var wingColor = Math.sin(elapsed * 32 + df.phase) > 0 ? '#e0f2fe' : 'rgba(224, 242, 254, 0.45)';
+      WS.drawSprite(ctx, WS.DRAGONFLY, { W: wingColor, B: '#06b6d4', H: '#0e7490' }, df.x, df.y, { flipX: df.dir < 0 });
+    }
+  }
+
+  function drawCompanionDucks(pal) {
+    var m = getDuckMetrics();
+    var flipY = !!(holidayEngine && typeof holidayEngine.isAprilFools === 'function' && holidayEngine.isAprilFools());
+
+    // Spring mini ducklings trailing behind main duck
+    if (resolved.season === 'spring' && WS && WS.DUCKLING) {
+      for (var d = 0; d < 2; d++) {
+        var offset = (d + 1) * 7 + 3;
+        var lx = m.x - duck.dir * offset;
+        if (lx < 2 || lx > logicalW - 7) continue;
+        var hop = ducklingHops[d] > 0 ? Math.round(Math.sin((ducklingHops[d] / 0.34) * Math.PI) * 3) : 0;
+        var bob = Math.sin(duck.bobPhase - (d + 1) * 0.9) > 0.35 ? 1 : 0;
+        var ly = horizonY + Math.max(1, Math.floor(waterH * 0.35)) - 1 - bob - hop;
+        WS.drawSprite(ctx, WS.DUCKLING, {
+          Y: pal.duckBody,
+          S: pal.duckShade,
+          O: pal.duckBill,
+          E: pal.duckEye
+        }, lx, ly, { flipX: duck.dir < 0, flipY: flipY });
+      }
+    }
+
+    // Valentine's pink companion duck swimming beside main duck
+    if (holidayEngine && typeof holidayEngine.hasCompanionDuck === 'function' && holidayEngine.hasCompanionDuck() && WS && typeof WS.drawSprite === 'function') {
+      var px = m.x - duck.dir * 12;
+      if (px >= 2 && px <= logicalW - 11) {
+        var pbob = Math.sin(duck.bobPhase - 0.7) > 0.35 ? 1 : 0;
+        var py = horizonY + Math.max(1, Math.floor(waterH * 0.35)) - 3 - pbob;
+        WS.drawSprite(ctx, DUCK_SPRITE, {
+          Y: '#f9a8d4',
+          S: '#ec4899',
+          O: '#fb7185',
+          E: '#4a044e'
+        }, px, py, { flipX: duck.dir < 0, flipY: flipY });
+      }
+    }
+  }
+
   function drawDuck(pal) {
     var m = getDuckMetrics();
     var dx = m.x;
     var dy = m.y;
     var w = m.w;
+    var flipY = !!(holidayEngine && typeof holidayEngine.isAprilFools === 'function' && holidayEngine.isAprilFools());
 
-    for (var r = 0; r < DUCK_SPRITE.length; r++) {
-      var row = DUCK_SPRITE[r];
-      for (var c = 0; c < w; c++) {
-        var ch = row[c];
-        if (ch === ' ') continue;
-        var drawX = duck.dir === 1 ? dx + c : dx + (w - 1 - c);
-        if (ch === 'Y') ctx.fillStyle = pal.duckBody;
-        else if (ch === 'S') ctx.fillStyle = pal.duckShade;
-        else if (ch === 'O') ctx.fillStyle = pal.duckBill;
-        else if (ch === 'E') ctx.fillStyle = pal.duckEye;
-        ctx.fillRect(drawX, dy + r, 1, 1);
+    if (WS && typeof WS.drawSprite === 'function') {
+      WS.drawSprite(ctx, DUCK_SPRITE, {
+        Y: pal.duckBody,
+        S: pal.duckShade,
+        O: pal.duckBill,
+        E: pal.duckEye
+      }, dx, dy, { flipX: duck.dir < 0, flipY: flipY });
+    } else {
+      for (var r = 0; r < DUCK_SPRITE.length; r++) {
+        var row = DUCK_SPRITE[r];
+        for (var c = 0; c < w; c++) {
+          var ch = row[c];
+          if (ch === ' ') continue;
+          var drawX = duck.dir === 1 ? dx + c : dx + (w - 1 - c);
+          var drawY = flipY ? dy + (DUCK_SPRITE.length - 1 - r) : dy + r;
+          if (ch === 'Y') ctx.fillStyle = pal.duckBody;
+          else if (ch === 'S') ctx.fillStyle = pal.duckShade;
+          else if (ch === 'O') ctx.fillStyle = pal.duckBill;
+          else if (ch === 'E') ctx.fillStyle = pal.duckEye;
+          ctx.fillRect(drawX, drawY, 1, 1);
+        }
       }
+    }
+
+    var hatKey = getDuckHatKey();
+    if (hatKey && WS && WS.DUCK_HATS && WS.DUCK_HATS[hatKey] && !flipY) {
+      var hat = WS.DUCK_HATS[hatKey];
+      var hatX = duck.dir === 1 ? dx + hat.dx : dx + (9 - hat.rows[0].length - hat.dx);
+      var hatY = dy + hat.dy;
+      WS.drawSprite(ctx, hat.rows, hat.colors, hatX, hatY, { flipX: duck.dir < 0 });
     }
 
     if (pal.duckVisor) {
       ctx.fillStyle = duck.visorFlash > 0 ? '#ffffff' : pal.duckVisor;
       var vx = duck.dir === 1 ? dx + 4 : dx + 2;
-      ctx.fillRect(vx, dy + 1, 2, 1);
+      var vy = flipY ? dy + 4 : dy + 1;
+      ctx.fillRect(vx, vy, 2, 1);
     }
   }
 
@@ -1856,6 +2384,19 @@
       var offset = Math.round(bl.sway) + gentle;
       for (var s = 0; s < bl.h; s++) {
         ctx.fillRect(bl.x + (s === bl.h - 1 ? offset : 0), grassY - 1 - s, 1, 1);
+      }
+    }
+
+    if (resolved.season === 'spring' && wildflowers.length) {
+      var fColors = (pal.flowerColors && pal.flowerColors.length) ? pal.flowerColors : ['#f9a8d4', '#fde047', '#ffffff', '#c4b5fd'];
+      for (var wf = 0; wf < wildflowers.length; wf++) {
+        var fl = wildflowers[wf];
+        var fy = grassY + fl.yOffset;
+        if (fy >= logicalH) continue;
+        ctx.fillStyle = fColors[fl.colorIdx % fColors.length];
+        ctx.fillRect(fl.x, fy, 1, 1);
+        ctx.fillStyle = '#fef08a';
+        if (fl.x + 1 < logicalW && fl.colorIdx === 2) ctx.fillRect(fl.x + 1, fy, 1, 1);
       }
     }
   }
@@ -2052,12 +2593,13 @@
   }
 
   function drawPopups() {
+    var pal = getActivePalette();
     ctx.font = 'bold 5px "Silkscreen", monospace';
     ctx.textAlign = 'center';
     for (var i = 0; i < popups.length; i++) {
       var po = popups[i];
       ctx.globalAlpha = Math.max(0, 1 - po.life / po.maxLife);
-      ctx.fillStyle = currentTheme === 'day' ? '#142338' : '#fffaf3';
+      ctx.fillStyle = pal.popupText || (currentTheme === 'day' || currentTheme === 'mid-day' ? '#142338' : '#fffaf3');
       ctx.fillText(po.text, Math.floor(po.x), Math.floor(po.y));
     }
     ctx.globalAlpha = 1;
@@ -2078,23 +2620,46 @@
   }
 
   function render() {
-    var pal = PALETTES[currentTheme] || PALETTES.day;
+    var pal = getActivePalette();
     drawSky(pal);
     drawStars(pal);
+    drawShootingStars();
+    drawCelestial(pal);
+    if (weatherEngine && typeof weatherEngine.drawSkyLayer === 'function') {
+      weatherEngine.drawSkyLayer(ctx, pal);
+    }
     drawBalloons();
     for (var i = 0; i < clouds.length; i++) {
       if (clouds[i].alive) drawCloud(clouds[i], pal);
     }
     drawBirds(pal);
+    drawGeese(pal);
     drawOwls();
     drawUfos();
     drawLanterns();
+    if (holidayEngine && typeof holidayEngine.drawSkyLayer === 'function') {
+      holidayEngine.drawSkyLayer(ctx, pal);
+    }
     drawLasers();
     drawHorizonAndWater(pal);
     drawLanternWaterReflections();
+    if (holidayEngine && typeof holidayEngine.drawWaterReflections === 'function') {
+      holidayEngine.drawWaterReflections(ctx, pal);
+    }
+    drawDragonflies();
+    drawCompanionDucks(pal);
     drawDuck(pal);
     drawGrass(pal);
+    if (holidayEngine && typeof holidayEngine.drawGroundLayer === 'function') {
+      holidayEngine.drawGroundLayer(ctx, pal);
+    }
+    if (weatherEngine && typeof weatherEngine.drawGroundLayer === 'function') {
+      weatherEngine.drawGroundLayer(ctx, pal);
+    }
     drawFireflies();
+    if (weatherEngine && typeof weatherEngine.drawForegroundLayer === 'function') {
+      weatherEngine.drawForegroundLayer(ctx, pal);
+    }
     drawParticles();
     drawPopups();
     drawEncounterAlert();
@@ -2127,7 +2692,26 @@
 
   // --- Pointer / Click Easter Eggs ---
   function isInteractiveTarget(target) {
-    return !!(target && target.closest && target.closest('a, button, summary, details, pre, .identity, .projects, .links, .sheet, .sky-controls, .ult-badge'));
+    return !!(target && target.closest && target.closest('a, button, summary, details, pre, .identity, .projects, .links, .sheet, .sky-controls, .world-panel, .world-toggle, .ult-badge'));
+  }
+
+  function hitCelestial(lx, ly) {
+    var b = getCelestialBounds(getActivePalette());
+    if (!b) return null;
+    if (lx >= b.x - 2 && lx <= b.x + b.w + 2 && ly >= b.y - 2 && ly <= b.y + b.h + 2) {
+      return b;
+    }
+    return null;
+  }
+
+  function hitShootingStar(lx, ly) {
+    for (var i = shootingStars.length - 1; i >= 0; i--) {
+      var ss = shootingStars[i];
+      if (Math.abs(lx - ss.x) <= 7 && Math.abs(ly - ss.y) <= 7) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   function hitDuck(lx, ly) {
@@ -2186,12 +2770,45 @@
     return null;
   }
 
+  document.addEventListener('pointerdown', function (e) {
+    if (isInteractiveTarget(e.target)) return;
+    var lx = e.clientX / PIXEL;
+    var ly = e.clientY / PIXEL;
+    pointer.x = lx;
+    pointer.y = ly;
+    pointer.active = true;
+    pointerDownPos.x = lx;
+    pointerDownPos.y = ly;
+    didDragSnowball = false;
+    pointerDownHandled = false;
+
+    if (weatherEngine && typeof weatherEngine.onPointerDown === 'function') {
+      if (weatherEngine.onPointerDown(lx, ly)) {
+        pointerDownHandled = true;
+        if (reducedMotion) render();
+      }
+    }
+  });
+
   document.addEventListener('pointermove', function (e) {
     var lx = e.clientX / PIXEL;
     var ly = e.clientY / PIXEL;
     pointer.x = lx;
     pointer.y = ly;
     pointer.active = true;
+
+    if (pointerDownHandled) {
+      if (Math.abs(lx - pointerDownPos.x) > 3 || Math.abs(ly - pointerDownPos.y) > 3) {
+        didDragSnowball = true;
+      }
+    }
+
+    if (weatherEngine && typeof weatherEngine.onPointerMove === 'function') {
+      weatherEngine.onPointerMove(lx, ly);
+    }
+    if (holidayEngine && typeof holidayEngine.onPointerMove === 'function') {
+      holidayEngine.onPointerMove(lx, ly);
+    }
 
     if (duck.hoverCooldown <= 0 && hitDuck(lx, ly)) {
       duck.hoverCooldown = 2.6;
@@ -2214,7 +2831,9 @@
         if (rustleCount >= 18 && encounterCooldown <= 0) {
           rustleCount = 0;
           encounterCooldown = 10;
-          var pool = isAI ? ENCOUNTERS_AI : ENCOUNTERS_HUMAN;
+          var pool = (WC && typeof WC.getEncounterPool === 'function')
+            ? WC.getEncounterPool(resolved.season, resolved.holiday, isAI)
+            : (isAI ? ENCOUNTERS_AI : ENCOUNTERS_HUMAN);
           var msg = pool[encounterIndex % pool.length];
           encounterIndex += 1;
           encounterAlert = { x: lx, y: grassY, life: 0, maxLife: 1.25 };
@@ -2231,21 +2850,99 @@
     }
   });
 
+  document.addEventListener('pointerup', function (e) {
+    var lx = e.clientX / PIXEL;
+    var ly = e.clientY / PIXEL;
+    if (pointerDownHandled) {
+      if (weatherEngine && typeof weatherEngine.onPointerUp === 'function') {
+        weatherEngine.onPointerUp(lx, ly);
+      }
+      if (didDragSnowball) {
+        suppressNextClick = true;
+      }
+      pointerDownHandled = false;
+      didDragSnowball = false;
+      if (reducedMotion) render();
+    }
+  });
+
   document.addEventListener('pointerleave', function () {
     pointer.active = false;
   });
 
   window.addEventListener('blur', function () {
     pointer.active = false;
+    pointerDownHandled = false;
+    didDragSnowball = false;
   });
 
   document.addEventListener('click', function (e) {
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      return;
+    }
     if (isInteractiveTarget(e.target)) return;
     var lx = e.clientX / PIXEL;
     var ly = e.clientY / PIXEL;
 
     if (hitDuck(lx, ly)) {
       triggerDuckReaction(true);
+      if (reducedMotion) render();
+      return;
+    }
+
+    if (holidayEngine && typeof holidayEngine.onClick === 'function') {
+      if (holidayEngine.onClick(lx, ly)) {
+        if (reducedMotion) render();
+        return;
+      }
+    }
+
+    var ssIdx = hitShootingStar(lx, ly);
+    if (ssIdx !== -1) {
+      var ss = shootingStars[ssIdx];
+      for (var sp = 0; sp < 14; sp++) {
+        var ang = (Math.PI * 2 * sp) / 14;
+        particles.push({
+          x: ss.x,
+          y: ss.y,
+          vx: Math.cos(ang) * (10 + Math.random() * 14),
+          vy: Math.sin(ang) * (10 + Math.random() * 14),
+          gravity: 8,
+          life: 0,
+          maxLife: 0.7,
+          size: sp % 3 === 0 ? 2 : 1,
+          color: sp % 2 === 0 ? '#fef08a' : '#ffffff'
+        });
+      }
+      shootingStars.splice(ssIdx, 1);
+      popups.push({ x: ss.x, y: ss.y - 3, text: 'Make a wish!', life: 0, maxLife: 1.5 });
+      playSound('chime');
+      if (reducedMotion) render();
+      return;
+    }
+
+    var celHit = hitCelestial(lx, ly);
+    if (celHit) {
+      if (celHit.cel.type === 'sun') {
+        for (var sf = 0; sf < 12; sf++) {
+          var sang = (Math.PI * 2 * sf) / 12;
+          particles.push({
+            x: celHit.cx,
+            y: celHit.cy,
+            vx: Math.cos(sang) * (10 + Math.random() * 10),
+            vy: Math.sin(sang) * (10 + Math.random() * 10),
+            life: 0,
+            maxLife: 0.45 + Math.random() * 0.2,
+            size: 1,
+            color: sf % 2 === 0 ? '#fffbeb' : '#fbbf24'
+          });
+        }
+        playSound('chime');
+      } else {
+        moonPhase = (moonPhase + 1) % 4;
+        playSound('pop');
+      }
       if (reducedMotion) render();
       return;
     }
@@ -2260,6 +2957,9 @@
 
     var cl = hitCloud(lx, ly);
     if (cl) {
+      if (weatherEngine && typeof weatherEngine.onClickCloud === 'function') {
+        weatherEngine.onClickCloud(cl);
+      }
       spawnCloudPoof(cl, false);
       if (reducedMotion) render();
       return;
@@ -2285,7 +2985,7 @@
       return;
     }
 
-    if (currentTheme === 'night') {
+    if (currentTheme === 'night' || currentTheme === 'midnight') {
       var ow = hitOwl(lx, ly);
       if (ow) {
         reactOwl(ow);
@@ -2299,7 +2999,7 @@
       return;
     }
 
-    if (currentTheme === 'day' && ly < horizonY) {
+    if (ly < horizonY) {
       spawnBird(lx, ly);
       if (reducedMotion) render();
     }
@@ -2307,6 +3007,14 @@
 
   // --- Controls ---
   if (skyToggle) skyToggle.addEventListener('click', cycleSky);
+  if (worldToggle) {
+    worldToggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (worldControls && typeof worldControls.toggle === 'function') {
+        worldControls.toggle();
+      }
+    });
+  }
   if (avatarFlip) avatarFlip.addEventListener('click', toggleAI);
   if (modeBadge) modeBadge.addEventListener('click', toggleAI);
   if (ultBadge) ultBadge.addEventListener('click', triggerUltimate);
@@ -2393,7 +3101,121 @@
     else startLoop();
   });
 
+  // --- Initialize World Engines ---
+  if (window.WorldWeather && typeof window.WorldWeather.create === 'function') {
+    weatherEngine = window.WorldWeather.create({
+      getState: getWorldHostState,
+      addParticle: function (p) { particles.push(p); },
+      addPopup: function (x, y, text, maxLife) {
+        popups.push({ x: x, y: y, text: text, life: 0, maxLife: maxLife || 1.0 });
+      },
+      showToast: showToast,
+      playSound: playSound,
+      onSnowballHitDuck: function () {
+        duck.hopTime = 0.42;
+        duck.boostTimer = 1.6;
+        popups.push({ x: duck.x + 4, y: horizonY + 1, text: Math.random() > 0.5 ? 'brrr!' : 'quack!', life: 0, maxLife: 1.0 });
+        playSound('bonk');
+      },
+      onSnowballHitCloud: function (x, y) {
+        var hit = hitCloud(x, y);
+        if (hit) {
+          spawnCloudPoof(hit, false);
+          return true;
+        }
+        return false;
+      },
+      getClouds: function () { return clouds; }
+    });
+  }
+
+  if (window.WorldHolidays && typeof window.WorldHolidays.create === 'function') {
+    holidayEngine = window.WorldHolidays.create({
+      getState: getWorldHostState,
+      addParticle: function (p) { particles.push(p); },
+      addPopup: function (x, y, text, maxLife) {
+        popups.push({ x: x, y: y, text: text, life: 0, maxLife: maxLife || 1.0 });
+      },
+      showToast: showToast,
+      playSound: playSound,
+      getDuckMetrics: getDuckMetrics
+    });
+  }
+
+  if (window.WorldControls && typeof window.WorldControls.create === 'function' && worldToggle && worldPanel) {
+    worldControls = window.WorldControls.create({
+      toggleBtn: worldToggle,
+      panelEl: worldPanel,
+      onChange: function (nextOverrides) {
+        var prev = {
+          time: resolved.time,
+          season: resolved.season,
+          weather: resolved.weather,
+          holiday: resolved.holiday,
+          isAI: isAI
+        };
+        overrides = {
+          time: nextOverrides.time || null,
+          season: nextOverrides.season || null,
+          weather: nextOverrides.weather || null,
+          holiday: nextOverrides.holiday || null
+        };
+        applyWorldState(prev);
+      },
+      getResolvedState: function () {
+        return {
+          time: resolved.time,
+          season: resolved.season,
+          weather: resolved.weather,
+          holiday: resolved.holiday,
+          isAI: isAI,
+          overrides: overrides
+        };
+      }
+    });
+  }
+
+  if (worldControls && typeof worldControls.parseUrlOverrides === 'function') {
+    var urlOvr = worldControls.parseUrlOverrides();
+    var sessOvr = typeof worldControls.loadSessionOverrides === 'function'
+      ? worldControls.loadSessionOverrides()
+      : { time: null, season: null, weather: null, holiday: null };
+    overrides = {
+      time: urlOvr.time || sessOvr.time || null,
+      season: urlOvr.season || sessOvr.season || null,
+      weather: urlOvr.weather || sessOvr.weather || null,
+      holiday: urlOvr.holiday || sessOvr.holiday || null
+    };
+    if (urlOvr.ai) {
+      isAI = true;
+      updatePersonaUI(true, false);
+    }
+    worldControls.setOverrides(overrides);
+  }
+
+  resolved = resolveWorld();
   resize();
+  applyWorldState(null);
+  render();
   handleRoute();
   startLoop();
+
+  // Periodically check live clock/weather transitions when not overridden
+  setInterval(function () {
+    var next = resolveWorld();
+    if (
+      next.time !== resolved.time ||
+      next.season !== resolved.season ||
+      next.weather !== resolved.weather ||
+      next.holiday !== resolved.holiday
+    ) {
+      applyWorldState({
+        time: resolved.time,
+        season: resolved.season,
+        weather: resolved.weather,
+        holiday: resolved.holiday,
+        isAI: isAI
+      });
+    }
+  }, 60000);
 })();
