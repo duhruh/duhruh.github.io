@@ -984,10 +984,23 @@ html[data-theme="sunset"] .action-btn-primary {
   gap: 8px 14px;
 }
 
+.blog-status {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink-subtle);
+}
+
 .prose {
   font-size: 0.97rem;
   line-height: 1.72;
   color: var(--ink-muted);
+}
+
+.prose h2 {
+  margin: 34px 0 12px;
+  font-size: 1.44rem;
+  color: var(--ink);
+  letter-spacing: -0.02em;
 }
 
 .prose h3 {
@@ -995,6 +1008,23 @@ html[data-theme="sunset"] .action-btn-primary {
   font-size: 1.24rem;
   color: var(--ink);
   letter-spacing: -0.015em;
+}
+
+.prose h4 {
+  margin: 24px 0 8px;
+  font-size: 1.06rem;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.prose strong {
+  color: var(--ink);
+}
+
+.prose hr {
+  margin: 28px 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
 }
 
 .prose p {
@@ -1030,6 +1060,10 @@ html[data-theme="sunset"] .action-btn-primary {
   border-radius: 0 8px 8px 0;
   font-style: italic;
   color: var(--ink-muted);
+}
+
+.prose blockquote p:last-child {
+  margin-bottom: 0;
 }
 
 .prose code {

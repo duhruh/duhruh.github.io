@@ -1,0 +1,11 @@
+[
+  {
+    "slug": "trusting-your-docker-apps",
+    "title": "Trusting Your Docker Apps: Setting up your own Certificate Authority",
+    "date": "October 8, 2020",
+    "readTime": "6 min read",
+    "tags": ["docker", "homelab", "tls", "coredns", "smallstep"],
+    "summary": "Standing up CoreDNS, Nginx Proxy Manager, and Smallstep step-ca so every internal Docker web app gets a real green lock in the browser.",
+    "sourceUrl": "https://medium.com/@duhruh/trusting-your-docker-apps-setting-up-your-own-certificate-authority-7d1dbfb7dc4"
+  }
+]

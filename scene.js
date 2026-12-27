@@ -226,6 +226,10 @@
   var bioAnimId = 0;
   var cachedPgpKey = null;
   var identiconAnimId = 0;
+  var cachedPostsIndex = null;
+  var postsIndexPromise = null;
+  var cachedPostContent = {};
+  var postLoadToken = 0;
 
   var rafId = null;
   var lastTs = 0;
@@ -520,10 +524,105 @@
   }
 
   // --- Blog Renderer ---
-  function renderBlogList() {
+  function loadPostsIndex() {
+    if (cachedPostsIndex) return Promise.resolve(cachedPostsIndex);
+    if (postsIndexPromise) return postsIndexPromise;
+    postsIndexPromise = fetch('./posts/index.json')
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        if (!Array.isArray(data)) throw new Error('Invalid posts manifest');
+        cachedPostsIndex = data;
+        return data;
+      })
+      .catch(function (err) {
+        postsIndexPromise = null;
+        throw err;
+      });
+    return postsIndexPromise;
+  }
+
+  function stripFrontmatter(text) {
+    return String(text || '').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
+  }
+
+  function renderMarkdown(md) {
+    var body = stripFrontmatter(md);
+    if (window.marked && typeof window.marked.parse === 'function') {
+      return window.marked.parse(body, { gfm: true, breaks: false });
+    }
+    return body
+      .split(/\r?\n\r?\n+/)
+      .map(function (block) {
+        return '<p>' + escapeHtml(block).replace(/\r?\n/g, '<br>') + '</p>';
+      })
+      .join('');
+  }
+
+  function enhancePostBody(container) {
+    // Wrap standalone image paragraphs in <figure>
+    var paragraphs = container.querySelectorAll('p');
+    paragraphs.forEach(function (p) {
+      var meaningful = [];
+      for (var i = 0; i < p.childNodes.length; i++) {
+        var node = p.childNodes[i];
+        if (node.nodeType === 3 && !node.nodeValue.trim()) continue;
+        meaningful.push(node);
+      }
+      if (meaningful.length === 1 && meaningful[0].nodeType === 1 && meaningful[0].tagName === 'IMG') {
+        var fig = document.createElement('figure');
+        p.parentNode.insertBefore(fig, p);
+        fig.appendChild(meaningful[0]);
+        p.parentNode.removeChild(p);
+      }
+    });
+
+    // Lazy-load all images
+    var imgs = container.querySelectorAll('img');
+    imgs.forEach(function (img) {
+      if (!img.getAttribute('loading')) img.setAttribute('loading', 'lazy');
+    });
+
+    // Open external links safely in a new tab
+    var links = container.querySelectorAll('a[href]');
+    links.forEach(function (a) {
+      if (/^https?:\/\//i.test(a.getAttribute('href') || '')) {
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+      }
+    });
+
+    // Enhance every <pre> with a crisp Copy button
+    var pres = container.querySelectorAll('pre');
+    pres.forEach(function (pre) {
+      var wrap = document.createElement('div');
+      wrap.className = 'code-block-wrap';
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'code-copy-btn';
+      btn.textContent = 'Copy';
+      btn.addEventListener('click', function () {
+        var codeText = pre.innerText || pre.textContent || '';
+        copyToClipboard(codeText, 'Code copied!');
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy'; }, 1400);
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function paintBlogList(posts) {
     if (!blogListEl) return;
-    var posts = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS : [];
     blogListEl.innerHTML = '';
+    if (!posts.length) {
+      blogListEl.innerHTML = '<p class="blog-status">No posts yet.</p>';
+      return;
+    }
     posts.forEach(function (post) {
       var a = document.createElement('a');
       a.className = 'blog-card';
@@ -543,53 +642,92 @@
     });
   }
 
-  function renderBlogPost(slug) {
-    var posts = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS : [];
-    var post = posts.find(function (p) { return p.slug === slug; }) || posts[0];
-    if (!post || !postHeaderEl || !postBodyEl) return false;
-
-    var tagsHtml = (post.tags || []).map(function (t) {
-      return '<span class="tag-pill">' + escapeHtml(t) + '</span>';
-    }).join('');
-
-    postHeaderEl.innerHTML =
-      '<div class="post-meta"><span>' + escapeHtml(post.date) + '</span><span>&middot;</span><span>' + escapeHtml(post.readTime) + '</span></div>' +
-      '<h2>' + escapeHtml(post.title) + '</h2>' +
-      '<div class="tag-row">' + tagsHtml + '</div>';
-
-    if (postSourceLink) {
-      if (post.sourceUrl) {
-        postSourceLink.href = post.sourceUrl;
-        postSourceLink.hidden = false;
-      } else {
-        postSourceLink.hidden = true;
-      }
+  function renderBlogList() {
+    if (!blogListEl) return;
+    if (cachedPostsIndex) {
+      paintBlogList(cachedPostsIndex);
+      return;
     }
-
-    postBodyEl.innerHTML = post.content;
-
-    // Enhance every <pre> with a crisp Copy button
-    var pres = postBodyEl.querySelectorAll('pre');
-    pres.forEach(function (pre) {
-      var wrap = document.createElement('div');
-      wrap.className = 'code-block-wrap';
-      pre.parentNode.insertBefore(wrap, pre);
-      wrap.appendChild(pre);
-
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'code-copy-btn';
-      btn.textContent = 'Copy';
-      btn.addEventListener('click', function () {
-        var codeText = pre.innerText || pre.textContent || '';
-        copyToClipboard(codeText, 'Code copied!');
-        btn.textContent = 'Copied';
-        setTimeout(function () { btn.textContent = 'Copy'; }, 1400);
+    blogListEl.innerHTML = '<p class="blog-status">Loading posts&hellip;</p>';
+    loadPostsIndex()
+      .then(function (posts) {
+        if (activeRoute !== 'blog') return;
+        paintBlogList(posts);
+      })
+      .catch(function () {
+        if (activeRoute !== 'blog') return;
+        blogListEl.innerHTML = '<p class="blog-status">Unable to load posts. If previewing locally, serve this site over HTTP.</p>';
       });
-      wrap.appendChild(btn);
-    });
+  }
 
-    return true;
+  function renderBlogPost(slug) {
+    if (!postHeaderEl || !postBodyEl) return;
+    var token = ++postLoadToken;
+
+    postHeaderEl.innerHTML = '';
+    postBodyEl.innerHTML = '<p class="blog-status">Loading post&hellip;</p>';
+    if (postSourceLink) postSourceLink.hidden = true;
+
+    loadPostsIndex()
+      .then(function (posts) {
+        if (token !== postLoadToken || activeRoute !== 'post') return;
+        var post = posts.find(function (p) { return p.slug === slug; }) || posts[0];
+        if (!post) {
+          postHeaderEl.innerHTML = '<h2>Post not found</h2>';
+          postBodyEl.innerHTML = '<p class="blog-status">That post does not exist.</p>';
+          if (postSourceLink) postSourceLink.hidden = true;
+          return;
+        }
+
+        var tagsHtml = (post.tags || []).map(function (t) {
+          return '<span class="tag-pill">' + escapeHtml(t) + '</span>';
+        }).join('');
+
+        postHeaderEl.innerHTML =
+          '<div class="post-meta"><span>' + escapeHtml(post.date) + '</span><span>&middot;</span><span>' + escapeHtml(post.readTime) + '</span></div>' +
+          '<h2>' + escapeHtml(post.title) + '</h2>' +
+          '<div class="tag-row">' + tagsHtml + '</div>';
+
+        if (postSourceLink) {
+          if (post.sourceUrl) {
+            postSourceLink.href = post.sourceUrl;
+            postSourceLink.hidden = false;
+          } else {
+            postSourceLink.hidden = true;
+          }
+        }
+
+        var file = post.file || (post.slug + '.md');
+        function paintBody(raw) {
+          postBodyEl.innerHTML = /\.html?$/i.test(file) ? raw : renderMarkdown(raw);
+          enhancePostBody(postBodyEl);
+        }
+
+        if (Object.prototype.hasOwnProperty.call(cachedPostContent, post.slug)) {
+          paintBody(cachedPostContent[post.slug]);
+          return;
+        }
+
+        fetch('./posts/' + encodeURI(file))
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.text();
+          })
+          .then(function (text) {
+            if (token !== postLoadToken || activeRoute !== 'post') return;
+            cachedPostContent[post.slug] = text;
+            paintBody(text);
+          })
+          .catch(function () {
+            if (token !== postLoadToken || activeRoute !== 'post') return;
+            postBodyEl.innerHTML = '<p class="blog-status">Unable to load post content.</p>';
+          });
+      })
+      .catch(function () {
+        if (token !== postLoadToken || activeRoute !== 'post') return;
+        postHeaderEl.innerHTML = '';
+        postBodyEl.innerHTML = '<p class="blog-status">Unable to load posts. If previewing locally, serve this site over HTTP.</p>';
+      });
   }
 
   // --- PGP Key Vault ---
