@@ -1,5 +1,13 @@
 [
   {
+    "slug": "building-void",
+    "title": "Building Void: Security Without Giving Up Control",
+    "date": "December 27, 2026",
+    "readTime": "6 min read",
+    "tags": ["void", "security", "gpg", "age", "post-quantum", "open-source"],
+    "summary": "Why I moved from hosted password managers to pass and gopass, built my own desktop UI after using codecentric/gopass-ui, and eventually grew Void into a post-quantum secrets vault for desktop and Android."
+  },
+  {
     "slug": "trusting-your-docker-apps",
     "title": "Trusting Your Docker Apps: Setting up your own Certificate Authority",
     "date": "October 8, 2020",

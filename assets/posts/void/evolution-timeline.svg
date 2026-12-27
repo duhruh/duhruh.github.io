@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 288" width="840" height="288" role="img" aria-labelledby="title desc">
+  <title id="title">The Road to Void: Security Without Giving Up Control</title>
+  <desc id="desc">Timeline showing the evolution from cloud password managers, to pass and GPG, to gopass and gopass-ui, to Void v1, and finally Void v3.</desc>
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="840" y2="288" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#07060F"/>
+      <stop offset="55%" stop-color="#0C0A18"/>
+      <stop offset="100%" stop-color="#070A14"/>
+    </linearGradient>
+    <radialGradient id="ambient-left" cx="15%" cy="12%" r="48%">
+      <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#07060F" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambient-right" cx="88%" cy="85%" r="45%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#07060F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="track-grad" x1="90" y1="0" x2="750" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="28%" stop-color="#64748B"/>
+      <stop offset="55%" stop-color="#7C3AED"/>
+      <stop offset="78%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#3CD3C1"/>
+    </linearGradient>
+    <linearGradient id="axis-grad" x1="70" y1="0" x2="770" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F87171" stop-opacity="0.65"/>
+      <stop offset="40%" stop-color="#94A3B8" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#3CD3C1" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="void-ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="52%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#3CD3C1"/>
+    </linearGradient>
+    <filter id="soft-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <marker id="axis-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M1 1 L8 5 L1 9" fill="none" stroke="#3CD3C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .sans { font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="840" height="288" fill="url(#bg-grad)"/>
+  <rect width="840" height="288" fill="url(#ambient-left)"/>
+  <rect width="840" height="288" fill="url(#ambient-right)"/>
+
+  <!-- Subtle grid dots -->
+  <g fill="#94A3B8" opacity="0.09">
+    <circle cx="40" cy="60" r="1"/><circle cx="120" cy="60" r="1"/><circle cx="200" cy="60" r="1"/><circle cx="280" cy="60" r="1"/><circle cx="360" cy="60" r="1"/><circle cx="440" cy="60" r="1"/><circle cx="520" cy="60" r="1"/><circle cx="600" cy="60" r="1"/><circle cx="680" cy="60" r="1"/><circle cx="760" cy="60" r="1"/>
+    <circle cx="40" cy="220" r="1"/><circle cx="120" cy="220" r="1"/><circle cx="200" cy="220" r="1"/><circle cx="280" cy="220" r="1"/><circle cx="360" cy="220" r="1"/><circle cx="440" cy="220" r="1"/><circle cx="520" cy="220" r="1"/><circle cx="600" cy="220" r="1"/><circle cx="680" cy="220" r="1"/><circle cx="760" cy="220" r="1"/>
+  </g>
+
+  <!-- Header -->
+  <text x="36" y="34" class="mono" font-size="11" font-weight="600" letter-spacing="2" fill="#B599FF">THE ROAD TO VOID</text>
+  <text x="804" y="34" text-anchor="end" class="mono" font-size="10.5" letter-spacing="1.2" fill="#64748B">SECURITY WITHOUT GIVING UP CONTROL</text>
+  <line x1="36" y1="48" x2="804" y2="48" stroke="#334155" stroke-opacity="0.55" stroke-width="1"/>
+
+  <!-- Connecting track -->
+  <line x1="94" y1="114" x2="746" y2="114" stroke="url(#track-grad)" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Stage 1: Cloud Vaults -->
+  <g transform="translate(94, 114)">
+    <circle r="30" fill="#131020" stroke="#475569" stroke-width="1.6"/>
+    <!-- Cloud icon with tiny lock -->
+    <path d="M-11 6h21a5.5 5.5 0 0 0 .8-10.9A7.5 7.5 0 0 0-3.4-7a6.5 6.5 0 0 0-11 4.2A4.5 4.5 0 0 0-11 6Z" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="9" cy="-9" r="3" fill="#EF4444" fill-opacity="0.85"/>
+    <line x1="7.8" y1="-10.2" x2="10.2" y2="-7.8" stroke="#07060F" stroke-width="1.2"/>
+    <line x1="10.2" y1="-10.2" x2="7.8" y2="-7.8" stroke="#07060F" stroke-width="1.2"/>
+    <text y="50" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#E2E8F0">Cloud Vaults</text>
+    <text y="67" text-anchor="middle" class="mono" font-size="10" fill="#94A3B8">LastPass &amp; friends</text>
+    <text y="83" text-anchor="middle" class="sans" font-size="10.5" fill="#64748B">Slick UX, someone</text>
+    <text y="97" text-anchor="middle" class="sans" font-size="10.5" fill="#64748B">else's servers</text>
+  </g>
+
+  <!-- Stage 2: pass + GPG -->
+  <g transform="translate(257, 114)">
+    <circle r="30" fill="#131020" stroke="#64748B" stroke-width="1.6"/>
+    <!-- Key icon -->
+    <circle cx="-5" cy="1" r="6" fill="none" stroke="#CBD5E1" stroke-width="1.8"/>
+    <path d="M1 1h12M9 1v5M12.5 1v3.5" fill="none" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round"/>
+    <text y="50" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#E2E8F0">pass + GPG</text>
+    <text y="67" text-anchor="middle" class="mono" font-size="10" fill="#94A3B8">Unix simplicity</text>
+    <text y="83" text-anchor="middle" class="sans" font-size="10.5" fill="#64748B">Encrypted files, Git,</text>
+    <text y="97" text-anchor="middle" class="sans" font-size="10.5" fill="#64748B">total ownership</text>
+  </g>
+
+  <!-- Stage 3: gopass + gopass-ui -->
+  <g transform="translate(420, 114)">
+    <circle r="30" fill="#131020" stroke="#7C3AED" stroke-width="1.8"/>
+    <!-- Terminal / Window icon -->
+    <rect x="-12" y="-9" width="24" height="18" rx="3" fill="none" stroke="#B599FF" stroke-width="1.8"/>
+    <path d="M-7-2l4 3-4 3M0 4h6" fill="none" stroke="#B599FF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text y="50" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#E2E8F0">gopass + UI</text>
+    <text y="67" text-anchor="middle" class="mono" font-size="9.5" fill="#B599FF">codecentric/gopass-ui</text>
+    <text y="83" text-anchor="middle" class="sans" font-size="10.5" fill="#64748B">Great CLI, rough GUI,</text>
+    <text y="97" text-anchor="middle" class="sans" font-size="10.5" fill="#64748B">missing features</text>
+  </g>
+
+  <!-- Stage 4: Void v1 -->
+  <g transform="translate(583, 114)">
+    <circle r="30" fill="#111026" stroke="#38BDF8" stroke-width="2"/>
+    <!-- Clean cube / window sparkle icon -->
+    <rect x="-11" y="-10" width="22" height="20" rx="4" fill="#1A1538" stroke="#38BDF8" stroke-width="1.8"/>
+    <line x1="-11" y1="-3" x2="11" y2="-3" stroke="#38BDF8" stroke-width="1.2" stroke-opacity="0.7"/>
+    <circle cx="-6" cy="-6.5" r="1.3" fill="#B599FF"/>
+    <circle cx="-2" cy="-6.5" r="1.3" fill="#38BDF8"/>
+    <path d="M-5 3h10M-5 6.5h6" stroke="#E2E8F0" stroke-width="1.6" stroke-linecap="round"/>
+    <text y="50" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#F1F5F9">Void v1</text>
+    <text y="67" text-anchor="middle" class="mono" font-size="10" fill="#38BDF8">May 2026</text>
+    <text y="83" text-anchor="middle" class="sans" font-size="10.5" fill="#94A3B8">Built from scratch,</text>
+    <text y="97" text-anchor="middle" class="sans" font-size="10.5" fill="#94A3B8">polished with AI</text>
+  </g>
+
+  <!-- Stage 5: Void v3 -->
+  <g transform="translate(746, 114)">
+    <circle r="36" fill="#07060F" stroke="url(#void-ring)" stroke-width="3.2" filter="url(#soft-glow)"/>
+    <circle r="27" fill="#05040B"/>
+    <circle r="13" fill="#020105" stroke="url(#void-ring)" stroke-width="3.6"/>
+    <circle r="5" fill="#F8FAFC" opacity="0.9"/>
+    <text y="54" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#FFFFFF">Void v3</text>
+    <text y="71" text-anchor="middle" class="mono" font-size="10" fill="#3CD3C1">Dec 2026</text>
+    <text y="87" text-anchor="middle" class="sans" font-size="10.5" fill="#CBD5E1">PQ age, Gatekeeper,</text>
+    <text y="101" text-anchor="middle" class="sans" font-size="10.5" fill="#CBD5E1">Rust core &amp; Android</text>
+  </g>
+
+  <!-- Control axis -->
+  <line x1="70" y1="252" x2="768" y2="252" stroke="url(#axis-grad)" stroke-width="1.6" marker-end="url(#axis-arrow)"/>
+  <text x="70" y="272" class="mono" font-size="9.5" letter-spacing="1.2" fill="#FCA5A5" opacity="0.88">HOSTED / LESS CONTROL</text>
+  <text x="420" y="272" text-anchor="middle" class="mono" font-size="9.5" letter-spacing="1.1" fill="#64748B">EVOLUTION OF OWNERSHIP &amp; POLISH</text>
+  <text x="770" y="272" text-anchor="end" class="mono" font-size="9.5" letter-spacing="1.2" fill="#3CD3C1">LOCAL-FIRST / FULL OWNERSHIP</text>
+</svg>

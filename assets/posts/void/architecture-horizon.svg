@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 390" width="840" height="390" role="img" aria-labelledby="title desc">
+  <title id="title">Void v3 Architecture</title>
+  <desc id="desc">Three-layer architecture diagram showing Void v3 surfaces at the top, the Gatekeeper and hardware trust boundary in the middle, and local encrypted repositories at the bottom.</desc>
+  <defs>
+    <linearGradient id="bg-a" x1="0" y1="0" x2="840" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#07060F"/>
+      <stop offset="50%" stop-color="#0B0917"/>
+      <stop offset="100%" stop-color="#07101B"/>
+    </linearGradient>
+    <linearGradient id="boundary-stroke" x1="36" y1="0" x2="804" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#3CD3C1"/>
+    </linearGradient>
+    <style>
+      .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .sans { font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="840" height="390" fill="url(#bg-a)"/>
+
+  <!-- Header -->
+  <text x="36" y="34" class="mono" font-size="11" font-weight="600" letter-spacing="2" fill="#3CD3C1">VOID ARCHITECTURE</text>
+  <text x="804" y="34" text-anchor="end" class="mono" font-size="10.5" letter-spacing="1.2" fill="#64748B">v3.3.10 OVERVIEW</text>
+  <line x1="36" y1="48" x2="804" y2="48" stroke="#334155" stroke-opacity="0.55" stroke-width="1"/>
+
+  <!-- LAYER 1: SURFACES & AGENTS -->
+  <text x="36" y="72" class="mono" font-size="9.5" font-weight="600" letter-spacing="1.5" fill="#94A3B8">01 · SURFACES &amp; AGENTS</text>
+
+  <!-- Card 1: Desktop Vault -->
+  <rect x="36" y="82" width="180" height="82" rx="10" fill="#110E22" stroke="#7C3AED" stroke-opacity="0.65" stroke-width="1.4"/>
+  <rect x="36" y="82" width="180" height="4" rx="2" fill="#7C3AED"/>
+  <text x="50" y="106" class="sans" font-size="13" font-weight="700" fill="#F1F5F9">Desktop Vault</text>
+  <text x="50" y="123" class="mono" font-size="9.2" fill="#B599FF">Electron · React · TS</text>
+  <text x="50" y="140" class="sans" font-size="10" fill="#94A3B8">Intent Bar · Native TOTP</text>
+  <text x="50" y="154" class="sans" font-size="10" fill="#94A3B8">Privacy Firewall · Doc Q&amp;A</text>
+
+  <!-- Card 2: Agent Broker -->
+  <rect x="232" y="82" width="180" height="82" rx="10" fill="#0F1426" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1.4"/>
+  <rect x="232" y="82" width="180" height="4" rx="2" fill="#38BDF8"/>
+  <text x="246" y="106" class="sans" font-size="13" font-weight="700" fill="#F1F5F9">Agent Broker</text>
+  <text x="246" y="123" class="mono" font-size="9.2" fill="#38BDF8">void-mcp · void-run</text>
+  <text x="246" y="140" class="sans" font-size="10" fill="#94A3B8">Opaque void:// handles</text>
+  <text x="246" y="154" class="sans" font-size="10" fill="#94A3B8">Scoped HTTPS proxy</text>
+
+  <!-- Card 3: Void Drop v2 -->
+  <rect x="428" y="82" width="180" height="82" rx="10" fill="#101824" stroke="#60A5FA" stroke-opacity="0.65" stroke-width="1.4"/>
+  <rect x="428" y="82" width="180" height="4" rx="2" fill="#60A5FA"/>
+  <text x="442" y="106" class="sans" font-size="13" font-weight="700" fill="#F1F5F9">Void Drop v2</text>
+  <text x="442" y="123" class="mono" font-size="9.2" fill="#93C5FD">WebRTC P2P · Envelope v3</text>
+  <text x="442" y="140" class="sans" font-size="10" fill="#94A3B8">RAM-to-browser stream</text>
+  <text x="442" y="154" class="sans" font-size="10" fill="#94A3B8">Zero server persistence</text>
+
+  <!-- Card 4: Android App -->
+  <rect x="624" y="82" width="180" height="82" rx="10" fill="#0B1920" stroke="#3CD3C1" stroke-opacity="0.65" stroke-width="1.4"/>
+  <rect x="624" y="82" width="180" height="4" rx="2" fill="#3CD3C1"/>
+  <text x="638" y="106" class="sans" font-size="13" font-weight="700" fill="#F1F5F9">Void for Android</text>
+  <text x="638" y="123" class="mono" font-size="9.2" fill="#3CD3C1">Kotlin · Jetpack Compose</text>
+  <text x="638" y="140" class="sans" font-size="10" fill="#94A3B8">Inline Autofill · Tiles</text>
+  <text x="638" y="154" class="sans" font-size="10" fill="#94A3B8">Biometric StrongBox seal</text>
+
+  <!-- Connectors Layer 1 -> Layer 2 -->
+  <g stroke="#475569" stroke-width="1.4" stroke-dasharray="3 3">
+    <line x1="126" y1="164" x2="126" y2="196"/>
+    <line x1="322" y1="164" x2="322" y2="196"/>
+    <line x1="518" y1="164" x2="518" y2="196"/>
+    <line x1="714" y1="164" x2="714" y2="196"/>
+  </g>
+  <g fill="#38BDF8">
+    <circle cx="126" cy="196" r="2.8"/>
+    <circle cx="322" cy="196" r="2.8"/>
+    <circle cx="518" cy="196" r="2.8"/>
+    <circle cx="714" cy="196" r="2.8"/>
+  </g>
+
+  <!-- LAYER 2: TRUST & HARDWARE BOUNDARY -->
+  <text x="36" y="191" class="mono" font-size="9.5" font-weight="600" letter-spacing="1.5" fill="#B599FF">02 · TRUST &amp; HARDWARE BOUNDARY</text>
+  <rect x="36" y="200" width="768" height="66" rx="12" fill="#0F0C1E" stroke="url(#boundary-stroke)" stroke-width="1.8"/>
+
+  <!-- Gatekeeper -->
+  <g transform="translate(56, 214)">
+    <text x="0" y="14" class="sans" font-size="12.5" font-weight="700" fill="#FFFFFF">Void Gatekeeper &amp; pinentry-void</text>
+    <text x="0" y="30" class="mono" font-size="9" fill="#94A3B8">Go · Named Pipes / Unix Sockets · Zero TCP</text>
+  </g>
+  <line x1="340" y1="214" x2="340" y2="252" stroke="#334155" stroke-width="1"/>
+
+  <!-- Hardware -->
+  <g transform="translate(360, 214)">
+    <text x="0" y="14" class="sans" font-size="12.5" font-weight="700" fill="#FFFFFF">Hardware Keys</text>
+    <text x="0" y="30" class="mono" font-size="9" fill="#38BDF8">YubiKey PIV · FIDO2 · OpenPGP</text>
+  </g>
+  <line x1="564" y1="214" x2="564" y2="252" stroke="#334155" stroke-width="1"/>
+
+  <!-- Shared Rust Core -->
+  <g transform="translate(584, 214)">
+    <text x="0" y="14" class="sans" font-size="12.5" font-weight="700" fill="#FFFFFF">Shared void-core</text>
+    <text x="0" y="30" class="mono" font-size="9" fill="#3CD3C1">Rust · UniFFI · NFC / USB-C</text>
+  </g>
+
+  <!-- Connectors Layer 2 -> Layer 3 -->
+  <g stroke="#475569" stroke-width="1.4">
+    <line x1="164" y1="266" x2="164" y2="298"/>
+    <line x1="420" y1="266" x2="420" y2="298"/>
+    <line x1="676" y1="266" x2="676" y2="298"/>
+  </g>
+  <g fill="#3CD3C1">
+    <circle cx="164" cy="298" r="2.8"/>
+    <circle cx="420" cy="298" r="2.8"/>
+    <circle cx="676" cy="298" r="2.8"/>
+  </g>
+
+  <!-- LAYER 3: YOUR ENCRYPTED REPOSITORY -->
+  <text x="36" y="291" class="mono" font-size="9.5" font-weight="600" letter-spacing="1.5" fill="#3CD3C1">03 · YOUR ENCRYPTED REPO (ZERO SERVER TRUST)</text>
+
+  <!-- Store 1: Void Native PQ -->
+  <rect x="36" y="302" width="244" height="64" rx="10" fill="#0B131B" stroke="#3CD3C1" stroke-opacity="0.7" stroke-width="1.4"/>
+  <text x="52" y="324" class="sans" font-size="12.5" font-weight="700" fill="#F1F5F9">Void Native PQ</text>
+  <text x="52" y="340" class="mono" font-size="9" fill="#3CD3C1">ML-KEM-768 + X25519 (age)</text>
+  <text x="52" y="354" class="mono" font-size="8.6" fill="#94A3B8">entries/&lt;uuid&gt;.age · index.age</text>
+
+  <!-- Store 2: Age + Git -->
+  <rect x="298" y="302" width="244" height="64" rx="10" fill="#0E1220" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.4"/>
+  <text x="314" y="324" class="sans" font-size="12.5" font-weight="700" fill="#F1F5F9">Age + Git / Jujutsu</text>
+  <text x="314" y="340" class="mono" font-size="9" fill="#38BDF8">Standard age / rage CLI</text>
+  <text x="314" y="354" class="mono" font-size="8.6" fill="#94A3B8">jj default sync · git fallback</text>
+
+  <!-- Store 3: gopass / OpenPGP -->
+  <rect x="560" y="302" width="244" height="64" rx="10" fill="#131022" stroke="#7C3AED" stroke-opacity="0.55" stroke-width="1.4"/>
+  <text x="576" y="324" class="sans" font-size="12.5" font-weight="700" fill="#F1F5F9">gopass / OpenPGP</text>
+  <text x="576" y="340" class="mono" font-size="9" fill="#B599FF">Legacy store compatible</text>
+  <text x="576" y="354" class="mono" font-size="8.6" fill="#94A3B8">Guided migration on your pace</text>
+</svg>
