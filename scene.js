@@ -38,8 +38,7 @@
       duckBill: '#f97316',
       duckEye: '#1c2a3a',
       duckVisor: null,
-      bird: '#365b85',
-      meteor: '#ffffff'
+      bird: '#365b85'
     },
     sunset: {
       sky: ['#1c1836', '#31234a', '#4f2e58', '#75395d', '#a14b5d', '#c76859'],
@@ -59,8 +58,7 @@
       duckBill: '#ea580c',
       duckEye: '#1c1528',
       duckVisor: null,
-      bird: '#241a35',
-      meteor: '#ffe3a8'
+      bird: '#241a35'
     },
     night: {
       sky: ['#070d1a', '#0c1528', '#12203a', '#192c4e', '#223a61', '#2d4973'],
@@ -80,8 +78,7 @@
       duckBill: '#c25e2a',
       duckEye: '#0d1526',
       duckVisor: null,
-      bird: '#7aa4d6',
-      meteor: '#d6e9ff'
+      bird: '#7aa4d6'
     },
     ai: {
       sky: ['#040a12', '#071220', '#0b1b2f', '#10243d', '#142e4b', '#183755'],
@@ -101,8 +98,7 @@
       duckBill: '#e84855',
       duckEye: '#08111e',
       duckVisor: '#38f2c8',
-      bird: '#38f2c8',
-      meteor: '#38f2c8'
+      bird: '#38f2c8'
     }
   };
 
@@ -150,6 +146,51 @@
     ' YYYYYYY ',
     'YYYYYYYY ',
     ' SSSSSSS '
+  ];
+
+  var BALLOON_SPRITE = [
+    '  MMM  ',
+    ' MSMMS ',
+    'MMSMSMM',
+    'MMSMSMM',
+    ' MSMSM ',
+    '  DDD  ',
+    '  R R  ',
+    '  BBB  ',
+    '  bbb  '
+  ];
+
+  var BALLOON_PALETTES = [
+    { main: '#fb7185', stripe: '#fbbf24', dark: '#be123c', rope: '#e5d4c0', basket: '#92400e', basketShade: '#713f12' },
+    { main: '#f97316', stripe: '#fef3c7', dark: '#c2410c', rope: '#e5d4c0', basket: '#92400e', basketShade: '#713f12' },
+    { main: '#a78bfa', stripe: '#fbbf24', dark: '#6d28d9', rope: '#e5d4c0', basket: '#78350f', basketShade: '#451a03' }
+  ];
+
+  var OWL_FRAMES = [
+    [
+      ' W   B B ',
+      ' WW BBBEK',
+      '  WWBBBB ',
+      ' TTBBLL  ',
+      '   BBBB  ',
+      '         '
+    ],
+    [
+      '     B B ',
+      '    BBBEK',
+      '  BBBBBB ',
+      ' TTWBBLL ',
+      '  WWBB   ',
+      '  W      '
+    ]
+  ];
+
+  var UFO_SPRITE = [
+    '   GGGGG   ',
+    '  GDDDDDG  ',
+    ' MMMMMMMMM ',
+    'MLMLMLMLMLM',
+    '  SSSSSSS  '
   ];
 
   var canvas = document.getElementById('world');
@@ -203,11 +244,21 @@
   var clouds = [];
   var stars = [];
   var birds = [];
-  var meteors = [];
+  var lanterns = [];
+  var balloons = [];
+  var fireflies = [];
+  var owls = [];
+  var lasers = [];
+  var ufos = [];
   var particles = [];
   var popups = [];
   var grassBlades = [];
   var glints = [];
+
+  var pointer = { x: -999, y: -999, active: false };
+  var nextBalloonAt = 0;
+  var nextOwlAt = 0;
+  var nextUfoAt = 0;
 
   var duck = {
     x: 40,
@@ -216,7 +267,8 @@
     boostTimer: 0,
     hopTime: 0,
     bobPhase: 0,
-    hoverCooldown: 0
+    hoverCooldown: 0,
+    visorFlash: 0
   };
 
   var rustleCount = 0;
@@ -346,6 +398,94 @@
     });
   }
 
+  function playLaserPew() {
+    playTone(1250, 260, 0.11, 'square', 0.022);
+  }
+
+  function playExplosion() {
+    playTone(260, 52, 0.22, 'sawtooth', 0.032);
+    setTimeout(function () {
+      playTone(140, 42, 0.18, 'square', 0.022);
+    }, 45);
+  }
+
+  function playOwlHoot() {
+    playTone(460, 390, 0.12, 'sine', 0.018);
+    setTimeout(function () {
+      playTone(390, 320, 0.18, 'sine', 0.016);
+    }, 150);
+  }
+
+  function segmentHitsBox(x1, y1, x2, y2, bx, by, bw, bh) {
+    var dx = x2 - x1;
+    var dy = y2 - y1;
+    var tMin = 0;
+    var tMax = 1;
+    var checks = [
+      [-dx, x1 - bx],
+      [dx, bx + bw - x1],
+      [-dy, y1 - by],
+      [dy, by + bh - y1]
+    ];
+    for (var i = 0; i < 4; i++) {
+      var p = checks[i][0];
+      var q = checks[i][1];
+      if (Math.abs(p) < 1e-8) {
+        if (q < 0) return false;
+      } else {
+        var r = q / p;
+        if (p < 0) {
+          if (r > tMax) return false;
+          if (r > tMin) tMin = r;
+        } else {
+          if (r < tMin) return false;
+          if (r < tMax) tMax = r;
+        }
+      }
+    }
+    return tMin <= tMax;
+  }
+
+  function getDuckMetrics() {
+    var hopOffset = duck.hopTime > 0 ? Math.round(Math.sin((duck.hopTime / 0.42) * Math.PI) * 5) : 0;
+    var bob = Math.sin(duck.bobPhase) > 0.35 ? 1 : 0;
+    var dx = Math.floor(duck.x);
+    var dy = horizonY + Math.max(1, Math.floor(waterH * 0.35)) - 3 - bob - hopOffset;
+    var w = DUCK_SPRITE[0].length;
+    var h = DUCK_SPRITE.length;
+    var vx = duck.dir === 1 ? dx + 4 : dx + 2;
+    return {
+      x: dx,
+      y: dy,
+      w: w,
+      h: h,
+      visorX: duck.dir === 1 ? vx + 2 : vx,
+      visorY: dy + 1.5
+    };
+  }
+
+  function scheduleAmbientForTheme(theme) {
+    if (theme !== 'sunset') {
+      lanterns = [];
+      balloons = [];
+    }
+    if (theme !== 'night') {
+      fireflies = [];
+      owls = [];
+    }
+    if (theme !== 'ai') {
+      lasers = [];
+      ufos = [];
+    }
+    if (theme === 'sunset') {
+      nextBalloonAt = elapsed + 6 + Math.random() * 6;
+    } else if (theme === 'night') {
+      nextOwlAt = elapsed + 5 + Math.random() * 6;
+    } else if (theme === 'ai') {
+      nextUfoAt = elapsed + 3.5 + Math.random() * 3.5;
+    }
+  }
+
   // --- Toast ---
   function showToast(msg, ms) {
     if (!toastEl) return;
@@ -471,6 +611,7 @@
   function applyTheme(theme) {
     currentTheme = theme;
     document.documentElement.setAttribute('data-theme', theme);
+    scheduleAmbientForTheme(theme);
     if (activeRoute === 'pgp') drawPgpIdenticon(false);
     if (reducedMotion) render();
   }
@@ -993,6 +1134,7 @@
     }
 
     duck.x = Math.min(logicalW - 20, Math.max(20, Math.floor(logicalW * 0.24)));
+    scheduleAmbientForTheme(currentTheme);
   }
 
   function resize() {
@@ -1013,42 +1155,267 @@
   }
 
   // --- Spawners ---
-  function spawnCloudPoof(cloud) {
+  function spawnCloudPoof(cloud, fromLaser) {
     var pal = PALETTES[currentTheme];
     var cx = cloud.x + (cloud.w * cloud.scale) / 2;
     var cy = cloud.y + (cloud.h * cloud.scale) / 2;
-    var count = 10;
+    var count = fromLaser ? 14 : 10;
     for (var i = 0; i < count; i++) {
       var ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-      var spd = 8 + Math.random() * 14;
+      var spd = (fromLaser ? 12 : 8) + Math.random() * (fromLaser ? 18 : 14);
+      var color;
+      if (fromLaser) {
+        var r = Math.random();
+        color = r < 0.45 ? '#38f2c8' : (r < 0.8 ? '#ffffff' : '#e84855');
+      } else {
+        color = currentTheme === 'ai' ? '#38f2c8' : pal.cloud;
+      }
       particles.push({
         x: cx + (Math.random() - 0.5) * cloud.w * cloud.scale * 0.6,
         y: cy + (Math.random() - 0.5) * cloud.h * cloud.scale * 0.5,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd - 4,
         life: 0,
-        maxLife: 0.45 + Math.random() * 0.35,
+        maxLife: (fromLaser ? 0.5 : 0.45) + Math.random() * 0.35,
         size: Math.random() > 0.5 ? 2 : 1,
-        color: currentTheme === 'ai' ? '#38f2c8' : pal.cloud
+        color: color
       });
     }
     cloud.alive = false;
     cloud.respawnAt = elapsed + 2.8 + Math.random() * 2.5;
-    playTone(460, 620, 0.06, 'sine', 0.02);
+    if (fromLaser) {
+      playTone(620, 240, 0.08, 'square', 0.02);
+    } else {
+      playTone(460, 620, 0.06, 'sine', 0.02);
+    }
   }
 
-  function spawnMeteor(x, y) {
-    var dir = x > logicalW * 0.5 ? -1 : 1;
-    meteors.push({
+  function spawnLantern(x, y) {
+    if (lanterns.length >= 24) lanterns.shift();
+    lanterns.push({
       x: x,
-      y: y,
-      vx: dir * (72 + Math.random() * 35),
-      vy: 30 + Math.random() * 16,
+      y: Math.min(horizonY - 6, Math.max(10, y)),
+      vx: (Math.random() - 0.5) * 4.5,
+      vy: -(5.5 + Math.random() * 3.0),
+      swayPhase: Math.random() * Math.PI * 2,
+      flickerPhase: Math.random() * Math.PI * 2,
+      boostTimer: 0,
       life: 0,
-      maxLife: 0.65 + Math.random() * 0.25,
-      tail: []
+      maxLife: 18 + Math.random() * 8
     });
-    playTone(880, 420, 0.12, 'sine', 0.018);
+    playTone(440, 587, 0.09, 'sine', 0.016);
+  }
+
+  function boostLantern(l) {
+    l.boostTimer = 0.65;
+    for (var i = 0; i < 4; i++) {
+      particles.push({
+        x: l.x + (Math.random() - 0.5) * 2,
+        y: l.y + 1,
+        vx: (Math.random() - 0.5) * 14,
+        vy: 4 + Math.random() * 10,
+        gravity: 16,
+        life: 0,
+        maxLife: 0.45 + Math.random() * 0.25,
+        size: 1,
+        color: i % 2 === 0 ? '#fde68a' : '#fb923c'
+      });
+    }
+    playTone(540, 720, 0.08, 'triangle', 0.016);
+  }
+
+  function spawnBalloon() {
+    var fromLeft = Math.random() > 0.5;
+    var dir = fromLeft ? 1 : -1;
+    var pal = BALLOON_PALETTES[Math.floor(Math.random() * BALLOON_PALETTES.length)];
+    balloons.push({
+      x: fromLeft ? -10 : logicalW + 10,
+      y: Math.floor(horizonY * (0.14 + Math.random() * 0.34)),
+      vx: dir * (3.2 + Math.random() * 1.8),
+      vy: 0,
+      bobPhase: Math.random() * Math.PI * 2,
+      burnerTimer: 0,
+      pal: pal
+    });
+  }
+
+  function fireBalloonBurner(bl) {
+    bl.burnerTimer = 0.9;
+    bl.vy = -7;
+    var cx = bl.x + 3.5;
+    var cy = bl.y + 6;
+    for (var i = 0; i < 3; i++) {
+      particles.push({
+        x: cx + (Math.random() - 0.5) * 2,
+        y: cy,
+        vx: (Math.random() - 0.5) * 10,
+        vy: -5 - Math.random() * 6,
+        life: 0,
+        maxLife: 0.35 + Math.random() * 0.2,
+        size: 1,
+        color: i === 0 ? '#fff7d6' : '#fb923c'
+      });
+    }
+    playTone(240, 380, 0.14, 'triangle', 0.022);
+  }
+
+  function spawnFireflies(x, y) {
+    var count = 3 + (Math.random() > 0.5 ? 1 : 0);
+    for (var i = 0; i < count; i++) {
+      if (fireflies.length >= 40) fireflies.shift();
+      fireflies.push({
+        x: Math.min(logicalW - 4, Math.max(4, x + (Math.random() - 0.5) * 14)),
+        y: Math.min(grassY - 2, Math.max(6, y + (Math.random() - 0.5) * 10)),
+        vx: (Math.random() - 0.5) * 4,
+        vy: (Math.random() - 0.5) * 3,
+        wanderPhase: Math.random() * Math.PI * 2,
+        wanderSpeed: 0.8 + Math.random() * 1.0,
+        blinkPhase: Math.random() * Math.PI * 2,
+        blinkSpeed: 1.8 + Math.random() * 2.2,
+        color: Math.random() > 0.45 ? '#d9f99d' : '#fde047',
+        life: 0,
+        maxLife: 12 + Math.random() * 7
+      });
+    }
+    playTone(1046, 1318, 0.07, 'sine', 0.014);
+  }
+
+  function spawnOwl() {
+    var fromLeft = Math.random() > 0.5;
+    var dir = fromLeft ? 1 : -1;
+    owls.push({
+      x: fromLeft ? -11 : logicalW + 11,
+      y: Math.floor(horizonY * (0.12 + Math.random() * 0.34)),
+      vx: dir * (14 + Math.random() * 5),
+      dir: dir,
+      flap: Math.random() * Math.PI * 2,
+      bobPhase: Math.random() * Math.PI * 2,
+      boostTimer: 0
+    });
+  }
+
+  function reactOwl(owl) {
+    owl.boostTimer = 1.2;
+    playOwlHoot();
+    popups.push({
+      x: owl.x + 4.5,
+      y: owl.y - 2,
+      text: 'hoo',
+      life: 0,
+      maxLife: 1.0
+    });
+    for (var i = 0; i < 4; i++) {
+      particles.push({
+        x: owl.x + 4.5 + (Math.random() - 0.5) * 5,
+        y: owl.y + 3 + (Math.random() - 0.5) * 2,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -4 - Math.random() * 6,
+        gravity: 10,
+        life: 0,
+        maxLife: 0.55 + Math.random() * 0.25,
+        size: 1,
+        color: i % 2 === 0 ? '#dbeafe' : '#e2e8f0'
+      });
+    }
+  }
+
+  function spawnUfo() {
+    var fromLeft = Math.random() > 0.5;
+    var dir = fromLeft ? 1 : -1;
+    ufos.push({
+      x: fromLeft ? -13 : logicalW + 13,
+      y: Math.floor(horizonY * (0.12 + Math.random() * 0.44)),
+      vx: dir * (20 + Math.random() * 14),
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  function explodeUfo(ufo) {
+    var cx = ufo.x + 5.5;
+    var cy = ufo.y + 2.5;
+    var colors = ['#38f2c8', '#e84855', '#ffffff', '#fde047'];
+    for (var i = 0; i < 22; i++) {
+      var ang = (Math.PI * 2 * i) / 22 + (Math.random() - 0.5) * 0.35;
+      var spd = 12 + Math.random() * 26;
+      particles.push({
+        x: cx + (Math.random() - 0.5) * 6,
+        y: cy + (Math.random() - 0.5) * 3,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 4,
+        gravity: 18,
+        life: 0,
+        maxLife: 0.5 + Math.random() * 0.4,
+        size: Math.random() > 0.55 ? 2 : 1,
+        color: colors[i % colors.length]
+      });
+    }
+    var labels = ['+100', 'BOOM', 'ZAP!', '+250'];
+    popups.push({
+      x: cx,
+      y: cy - 2,
+      text: labels[Math.floor(Math.random() * labels.length)],
+      life: 0,
+      maxLife: 1.05
+    });
+    playExplosion();
+  }
+
+  function spawnLaser(targetX, targetY) {
+    duck.dir = targetX >= duck.x + 4 ? 1 : -1;
+    duck.visorFlash = 0.14;
+    var m = getDuckMetrics();
+    var ox = m.visorX;
+    var oy = m.visorY;
+    var dx = targetX - ox;
+    var dy = targetY - oy;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 0.001) {
+      dx = duck.dir;
+      dy = -1;
+      len = Math.sqrt(2);
+    }
+    var ux = dx / len;
+    var uy = dy / len;
+    var speed = 220;
+
+    for (var s = 0; s < 3; s++) {
+      particles.push({
+        x: ox,
+        y: oy,
+        vx: ux * (14 + Math.random() * 14) + (Math.random() - 0.5) * 16,
+        vy: uy * (14 + Math.random() * 14) + (Math.random() - 0.5) * 16,
+        life: 0,
+        maxLife: 0.16 + Math.random() * 0.08,
+        size: 1,
+        color: s === 0 ? '#ffffff' : '#38f2c8'
+      });
+    }
+
+    playLaserPew();
+
+    if (reducedMotion) {
+      var ufoIdx = hitUfoIndex(targetX, targetY);
+      if (ufoIdx !== -1) {
+        var hitU = ufos[ufoIdx];
+        ufos.splice(ufoIdx, 1);
+        explodeUfo(hitU);
+        nextUfoAt = Math.min(nextUfoAt, elapsed + 6 + Math.random() * 6);
+      }
+      var cl = hitCloud(targetX, targetY);
+      if (cl) spawnCloudPoof(cl, true);
+      return;
+    }
+
+    lasers.push({
+      x: ox,
+      y: oy,
+      tailX: ox,
+      tailY: oy,
+      ux: ux,
+      uy: uy,
+      vx: ux * speed,
+      vy: uy * speed
+    });
   }
 
   function spawnBird(x, y) {
@@ -1160,6 +1527,7 @@
     duck.bobPhase += dt * 3.1;
     if (duck.hoverCooldown > 0) duck.hoverCooldown -= dt;
     if (duck.hopTime > 0) duck.hopTime = Math.max(0, duck.hopTime - dt);
+    if (duck.visorFlash > 0) duck.visorFlash = Math.max(0, duck.visorFlash - dt);
     var spd = duck.speed;
     if (duck.boostTimer > 0) {
       duck.boostTimer = Math.max(0, duck.boostTimer - dt);
@@ -1191,14 +1559,153 @@
       if (bd.life >= bd.maxLife || bd.x < -10 || bd.x > logicalW + 10) birds.splice(bi, 1);
     }
 
-    for (var m = meteors.length - 1; m >= 0; m--) {
-      var mt = meteors[m];
-      mt.tail.push({ x: mt.x, y: mt.y });
-      if (mt.tail.length > 10) mt.tail.shift();
-      mt.x += mt.vx * dt;
-      mt.y += mt.vy * dt;
-      mt.life += dt;
-      if (mt.life >= mt.maxLife || mt.y > horizonY) meteors.splice(m, 1);
+    // Sunset: lanterns & occasional mini hot air balloon
+    if (currentTheme === 'sunset') {
+      if (balloons.length === 0 && elapsed >= nextBalloonAt) {
+        spawnBalloon();
+      }
+    }
+
+    for (var li = lanterns.length - 1; li >= 0; li--) {
+      var lt = lanterns[li];
+      lt.life += dt;
+      if (lt.boostTimer > 0) lt.boostTimer = Math.max(0, lt.boostTimer - dt);
+      var boostMul = lt.boostTimer > 0 ? 2.6 : 1;
+      lt.x += (lt.vx + Math.sin(elapsed * 1.4 + lt.swayPhase) * 3.2) * dt;
+      lt.y += lt.vy * boostMul * dt;
+      if (lt.life >= lt.maxLife || lt.y < -10 || lt.x < -10 || lt.x > logicalW + 10) {
+        lanterns.splice(li, 1);
+      }
+    }
+
+    for (var bai = balloons.length - 1; bai >= 0; bai--) {
+      var ba = balloons[bai];
+      if (ba.burnerTimer > 0) ba.burnerTimer = Math.max(0, ba.burnerTimer - dt);
+      ba.x += ba.vx * dt;
+      ba.y += (ba.vy + Math.sin(elapsed * 1.2 + ba.bobPhase) * 1.6) * dt;
+      ba.vy *= Math.pow(0.18, dt);
+      if (ba.y < 6) {
+        ba.y = 6;
+        if (ba.vy < 0) ba.vy = 0;
+      }
+      if (ba.y > horizonY - 14) {
+        ba.y = horizonY - 14;
+      }
+      if ((ba.vx > 0 && ba.x > logicalW + 14) || (ba.vx < 0 && ba.x < -14)) {
+        balloons.splice(bai, 1);
+        nextBalloonAt = elapsed + 22 + Math.random() * 18;
+      }
+    }
+
+    // Night: fireflies & occasional owl
+    if (currentTheme === 'night') {
+      if (owls.length === 0 && elapsed >= nextOwlAt) {
+        spawnOwl();
+      }
+    }
+
+    for (var fi = fireflies.length - 1; fi >= 0; fi--) {
+      var ff = fireflies[fi];
+      ff.life += dt;
+      ff.wanderPhase += ff.wanderSpeed * dt;
+      ff.vx += Math.cos(ff.wanderPhase) * 6 * dt;
+      ff.vy += Math.sin(ff.wanderPhase * 1.3) * 5 * dt;
+
+      if (pointer.active) {
+        var pdx = ff.x - pointer.x;
+        var pdy = ff.y - pointer.y;
+        var pdist = Math.sqrt(pdx * pdx + pdy * pdy);
+        if (pdist > 0.01 && pdist < 14) {
+          var force = (14 - pdist) * 2.4 * dt;
+          ff.vx += (pdx / pdist - pdy / pdist * 0.45) * force;
+          ff.vy += (pdy / pdist + pdx / pdist * 0.45) * force;
+        }
+      }
+
+      var fspd = Math.sqrt(ff.vx * ff.vx + ff.vy * ff.vy);
+      if (fspd > 14) {
+        ff.vx = (ff.vx / fspd) * 14;
+        ff.vy = (ff.vy / fspd) * 14;
+      }
+      ff.vx *= Math.pow(0.45, dt);
+      ff.vy *= Math.pow(0.45, dt);
+
+      ff.x += ff.vx * dt;
+      ff.y += ff.vy * dt;
+
+      if (ff.x < 3) { ff.x = 3; ff.vx = Math.abs(ff.vx); }
+      else if (ff.x > logicalW - 3) { ff.x = logicalW - 3; ff.vx = -Math.abs(ff.vx); }
+      if (ff.y < 4) { ff.y = 4; ff.vy = Math.abs(ff.vy); }
+      else if (ff.y > grassY - 2) { ff.y = grassY - 2; ff.vy = -Math.abs(ff.vy); }
+
+      if (ff.life >= ff.maxLife) fireflies.splice(fi, 1);
+    }
+
+    for (var oi = owls.length - 1; oi >= 0; oi--) {
+      var ow = owls[oi];
+      if (ow.boostTimer > 0) ow.boostTimer = Math.max(0, ow.boostTimer - dt);
+      var owMul = ow.boostTimer > 0 ? 1.85 : 1;
+      ow.x += ow.vx * owMul * dt;
+      ow.y += Math.sin(elapsed * 2.2 + ow.bobPhase) * 2.4 * dt;
+      ow.flap += dt * (ow.boostTimer > 0 ? 7.5 : 3.8);
+      if ((ow.dir > 0 && ow.x > logicalW + 14) || (ow.dir < 0 && ow.x < -14)) {
+        owls.splice(oi, 1);
+        nextOwlAt = elapsed + 18 + Math.random() * 16;
+      }
+    }
+
+    // AI Bot: UFOs & visor lasers
+    if (currentTheme === 'ai') {
+      if (ufos.length < 2 && elapsed >= nextUfoAt) {
+        spawnUfo();
+        nextUfoAt = elapsed + 8 + Math.random() * 8;
+      }
+    }
+
+    for (var ui = ufos.length - 1; ui >= 0; ui--) {
+      var uf = ufos[ui];
+      uf.x += uf.vx * dt;
+      uf.y += Math.sin(elapsed * 3.1 + uf.phase) * 3.6 * dt;
+      if ((uf.vx > 0 && uf.x > logicalW + 16) || (uf.vx < 0 && uf.x < -16)) {
+        ufos.splice(ui, 1);
+        nextUfoAt = Math.min(nextUfoAt, elapsed + 8 + Math.random() * 8);
+      }
+    }
+
+    for (var lsi = lasers.length - 1; lsi >= 0; lsi--) {
+      var lz = lasers[lsi];
+      var prevX = lz.x;
+      var prevY = lz.y;
+      lz.x += lz.vx * dt;
+      lz.y += lz.vy * dt;
+      lz.tailX = lz.x - lz.ux * 10;
+      lz.tailY = lz.y - lz.uy * 10;
+
+      // Clouds are blasted apart, laser continues through
+      for (var ci = 0; ci < clouds.length; ci++) {
+        var cl = clouds[ci];
+        if (!cl.alive) continue;
+        if (segmentHitsBox(prevX, prevY, lz.x, lz.y, cl.x, cl.y, cl.w * cl.scale, cl.h * cl.scale)) {
+          spawnCloudPoof(cl, true);
+        }
+      }
+
+      // UFO hit explodes UFO and consumes laser
+      var hitUfo = false;
+      for (var ufi = ufos.length - 1; ufi >= 0; ufi--) {
+        var targetUfo = ufos[ufi];
+        if (segmentHitsBox(prevX, prevY, lz.x, lz.y, targetUfo.x - 2, targetUfo.y - 2, 15, 9)) {
+          explodeUfo(targetUfo);
+          ufos.splice(ufi, 1);
+          nextUfoAt = Math.min(nextUfoAt, elapsed + 6 + Math.random() * 6);
+          hitUfo = true;
+          break;
+        }
+      }
+
+      if (hitUfo || lz.x < -16 || lz.x > logicalW + 16 || lz.y < -16 || lz.y > logicalH + 16) {
+        lasers.splice(lsi, 1);
+      }
     }
 
     for (var p = particles.length - 1; p >= 0; p--) {
@@ -1298,11 +1805,10 @@
   }
 
   function drawDuck(pal) {
-    var hopOffset = duck.hopTime > 0 ? Math.round(Math.sin((duck.hopTime / 0.42) * Math.PI) * 5) : 0;
-    var bob = Math.sin(duck.bobPhase) > 0.35 ? 1 : 0;
-    var dx = Math.floor(duck.x);
-    var dy = horizonY + Math.max(1, Math.floor(waterH * 0.35)) - 3 - bob - hopOffset;
-    var w = DUCK_SPRITE[0].length;
+    var m = getDuckMetrics();
+    var dx = m.x;
+    var dy = m.y;
+    var w = m.w;
 
     for (var r = 0; r < DUCK_SPRITE.length; r++) {
       var row = DUCK_SPRITE[r];
@@ -1319,7 +1825,7 @@
     }
 
     if (pal.duckVisor) {
-      ctx.fillStyle = pal.duckVisor;
+      ctx.fillStyle = duck.visorFlash > 0 ? '#ffffff' : pal.duckVisor;
       var vx = duck.dir === 1 ? dx + 4 : dx + 2;
       ctx.fillRect(vx, dy + 1, 2, 1);
     }
@@ -1369,19 +1875,168 @@
     }
   }
 
-  function drawMeteors(pal) {
-    for (var i = 0; i < meteors.length; i++) {
-      var mt = meteors[i];
-      var fade = 1 - mt.life / mt.maxLife;
-      for (var t = 0; t < mt.tail.length; t++) {
-        var frac = (t + 1) / mt.tail.length;
-        ctx.globalAlpha = frac * fade * 0.85;
-        ctx.fillStyle = pal.meteor;
-        ctx.fillRect(Math.floor(mt.tail[t].x), Math.floor(mt.tail[t].y), 1, 1);
+  function drawBalloons() {
+    for (var i = 0; i < balloons.length; i++) {
+      var ba = balloons[i];
+      var x0 = Math.floor(ba.x);
+      var y0 = Math.floor(ba.y);
+      var bp = ba.pal;
+      for (var r = 0; r < BALLOON_SPRITE.length; r++) {
+        var row = BALLOON_SPRITE[r];
+        for (var c = 0; c < row.length; c++) {
+          var ch = row[c];
+          if (ch === ' ') continue;
+          if (ch === 'M') ctx.fillStyle = bp.main;
+          else if (ch === 'S') ctx.fillStyle = bp.stripe;
+          else if (ch === 'D') ctx.fillStyle = bp.dark;
+          else if (ch === 'R') ctx.fillStyle = bp.rope;
+          else if (ch === 'B') ctx.fillStyle = bp.basket;
+          else if (ch === 'b') ctx.fillStyle = bp.basketShade;
+          ctx.fillRect(x0 + c, y0 + r, 1, 1);
+        }
       }
+      if (ba.burnerTimer > 0) {
+        var flick = Math.sin(elapsed * 28) > 0;
+        ctx.fillStyle = flick ? '#fff7d6' : '#fb923c';
+        ctx.fillRect(x0 + 3, y0 + 6, 1, 1);
+        ctx.globalAlpha = 0.45;
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(x0 + 2, y0 + 5, 3, 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  function drawLanterns() {
+    for (var i = 0; i < lanterns.length; i++) {
+      var lt = lanterns[i];
+      var fadeIn = Math.min(1, lt.life / 0.25);
+      var fadeOut = lt.maxLife - lt.life < 2 ? Math.max(0, (lt.maxLife - lt.life) / 2) : 1;
+      var fade = fadeIn * fadeOut;
+      var flick = 0.8 + 0.2 * Math.sin(elapsed * 6.5 + lt.flickerPhase);
+      var x = Math.floor(lt.x);
+      var y = Math.floor(lt.y);
+
+      ctx.globalAlpha = fade * flick * 0.28;
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(x - 2, y - 3, 5, 6);
+
       ctx.globalAlpha = fade;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(Math.floor(mt.x), Math.floor(mt.y), 2, 1);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(x - 1, y - 2, 3, 1);
+      ctx.fillStyle = flick > 0.88 ? '#fbbf24' : '#fb923c';
+      ctx.fillRect(x - 1, y - 1, 3, 2);
+      ctx.fillStyle = '#fff7d6';
+      ctx.fillRect(x, y, 1, 1);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(x, y + 1, 1, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawLanternWaterReflections() {
+    if (lanterns.length === 0) return;
+    for (var i = 0; i < lanterns.length; i++) {
+      var lt = lanterns[i];
+      if (lt.y <= horizonY * 0.5) continue;
+      var flick = 0.5 + 0.5 * Math.sin(elapsed * 7 + lt.flickerPhase);
+      var prox = Math.min(1, (lt.y - horizonY * 0.5) / (horizonY * 0.5));
+      var distFromHorizon = Math.max(0, horizonY - lt.y);
+      var ry = horizonY + 1 + Math.min(Math.max(0, waterH - 2), Math.floor(distFromHorizon * 0.08));
+      ctx.globalAlpha = (0.2 + 0.35 * flick) * prox;
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(Math.floor(lt.x) - 1, ry, 2, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawOwls() {
+    for (var i = 0; i < owls.length; i++) {
+      var ow = owls[i];
+      var frame = Math.sin(ow.flap) > 0 ? OWL_FRAMES[0] : OWL_FRAMES[1];
+      var x0 = Math.floor(ow.x);
+      var y0 = Math.floor(ow.y);
+      var w = frame[0].length;
+      for (var r = 0; r < frame.length; r++) {
+        var row = frame[r];
+        for (var c = 0; c < w; c++) {
+          var ch = row[c];
+          if (ch === ' ') continue;
+          var drawX = ow.dir === 1 ? x0 + c : x0 + (w - 1 - c);
+          if (ch === 'W') ctx.fillStyle = '#cbd5e1';
+          else if (ch === 'B') ctx.fillStyle = '#64748b';
+          else if (ch === 'T') ctx.fillStyle = '#475569';
+          else if (ch === 'L') ctx.fillStyle = '#94a3b8';
+          else if (ch === 'E') ctx.fillStyle = '#fde047';
+          else if (ch === 'K') ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(drawX, y0 + r, 1, 1);
+        }
+      }
+    }
+  }
+
+  function drawFireflies() {
+    for (var i = 0; i < fireflies.length; i++) {
+      var ff = fireflies[i];
+      var fadeIn = Math.min(1, ff.life / 0.3);
+      var fadeOut = ff.maxLife - ff.life < 1.5 ? Math.max(0, (ff.maxLife - ff.life) / 1.5) : 1;
+      var pulse = 0.2 + 0.8 * (0.5 + 0.5 * Math.sin(elapsed * ff.blinkSpeed + ff.blinkPhase));
+      var alpha = fadeIn * fadeOut * pulse;
+      if (alpha < 0.04) continue;
+      var x = Math.floor(ff.x);
+      var y = Math.floor(ff.y);
+      ctx.globalAlpha = alpha * 0.35;
+      ctx.fillStyle = ff.color;
+      ctx.fillRect(x - 1, y - 1, 3, 3);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#fefce8';
+      ctx.fillRect(x, y, 1, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawUfos() {
+    for (var i = 0; i < ufos.length; i++) {
+      var uf = ufos[i];
+      var x0 = Math.floor(uf.x);
+      var y0 = Math.floor(uf.y);
+      var lightPhase = Math.floor(elapsed * 6 + uf.phase) % 2;
+      for (var r = 0; r < UFO_SPRITE.length; r++) {
+        var row = UFO_SPRITE[r];
+        for (var c = 0; c < row.length; c++) {
+          var ch = row[c];
+          if (ch === ' ') continue;
+          if (ch === 'G') ctx.fillStyle = '#38f2c8';
+          else if (ch === 'D') ctx.fillStyle = '#a5f3fc';
+          else if (ch === 'M') ctx.fillStyle = '#64748b';
+          else if (ch === 'S') ctx.fillStyle = '#334155';
+          else if (ch === 'L') ctx.fillStyle = ((c + lightPhase) % 2 === 0) ? '#e84855' : '#fde047';
+          ctx.fillRect(x0 + c, y0 + r, 1, 1);
+        }
+      }
+      // Faint pulsing tractor beam pixel underneath
+      var beamA = 0.2 + 0.35 * (0.5 + 0.5 * Math.sin(elapsed * 8 + uf.phase));
+      ctx.globalAlpha = beamA;
+      ctx.fillStyle = '#38f2c8';
+      ctx.fillRect(x0 + 5, y0 + 5, 1, 1);
+      ctx.globalAlpha = beamA * 0.55;
+      ctx.fillRect(x0 + 4, y0 + 6, 3, 1);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawLasers() {
+    for (var i = 0; i < lasers.length; i++) {
+      var lz = lasers[i];
+      var steps = 10;
+      for (var s = 0; s <= steps; s++) {
+        var t = s / steps;
+        var px = Math.floor(lz.tailX + (lz.x - lz.tailX) * t);
+        var py = Math.floor(lz.tailY + (lz.y - lz.tailY) * t);
+        ctx.globalAlpha = 0.25 + 0.75 * t;
+        ctx.fillStyle = s > steps - 2 ? '#ffffff' : '#38f2c8';
+        ctx.fillRect(px, py, s > steps - 3 ? 2 : 1, s > steps - 3 ? 2 : 1);
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -1426,14 +2081,20 @@
     var pal = PALETTES[currentTheme] || PALETTES.day;
     drawSky(pal);
     drawStars(pal);
+    drawBalloons();
     for (var i = 0; i < clouds.length; i++) {
       if (clouds[i].alive) drawCloud(clouds[i], pal);
     }
     drawBirds(pal);
-    drawMeteors(pal);
+    drawOwls();
+    drawUfos();
+    drawLanterns();
+    drawLasers();
     drawHorizonAndWater(pal);
+    drawLanternWaterReflections();
     drawDuck(pal);
     drawGrass(pal);
+    drawFireflies();
     drawParticles();
     drawPopups();
     drawEncounterAlert();
@@ -1470,8 +2131,48 @@
   }
 
   function hitDuck(lx, ly) {
-    var dy = horizonY + Math.max(1, Math.floor(waterH * 0.35)) - 3;
-    return lx >= duck.x - 4 && lx <= duck.x + 12 && ly >= dy - 5 && ly <= dy + 10;
+    var m = getDuckMetrics();
+    return lx >= m.x - 4 && lx <= m.x + m.w + 3 && ly >= m.y - 5 && ly <= m.y + m.h + 4;
+  }
+
+  function hitLantern(lx, ly) {
+    for (var i = lanterns.length - 1; i >= 0; i--) {
+      var lt = lanterns[i];
+      if (Math.abs(lx - lt.x) <= 4 && Math.abs(ly - lt.y) <= 5) {
+        return lt;
+      }
+    }
+    return null;
+  }
+
+  function hitBalloon(lx, ly) {
+    for (var i = balloons.length - 1; i >= 0; i--) {
+      var ba = balloons[i];
+      if (lx >= ba.x - 2 && lx <= ba.x + 9 && ly >= ba.y - 2 && ly <= ba.y + 11) {
+        return ba;
+      }
+    }
+    return null;
+  }
+
+  function hitOwl(lx, ly) {
+    for (var i = owls.length - 1; i >= 0; i--) {
+      var ow = owls[i];
+      if (lx >= ow.x - 2 && lx <= ow.x + 11 && ly >= ow.y - 2 && ly <= ow.y + 8) {
+        return ow;
+      }
+    }
+    return null;
+  }
+
+  function hitUfoIndex(lx, ly) {
+    for (var i = ufos.length - 1; i >= 0; i--) {
+      var uf = ufos[i];
+      if (lx >= uf.x - 2 && lx <= uf.x + 13 && ly >= uf.y - 2 && ly <= uf.y + 7) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   function hitCloud(lx, ly) {
@@ -1488,6 +2189,9 @@
   document.addEventListener('pointermove', function (e) {
     var lx = e.clientX / PIXEL;
     var ly = e.clientY / PIXEL;
+    pointer.x = lx;
+    pointer.y = ly;
+    pointer.active = true;
 
     if (duck.hoverCooldown <= 0 && hitDuck(lx, ly)) {
       duck.hoverCooldown = 2.6;
@@ -1527,6 +2231,14 @@
     }
   });
 
+  document.addEventListener('pointerleave', function () {
+    pointer.active = false;
+  });
+
+  window.addEventListener('blur', function () {
+    pointer.active = false;
+  });
+
   document.addEventListener('click', function (e) {
     if (isInteractiveTarget(e.target)) return;
     var lx = e.clientX / PIXEL;
@@ -1538,16 +2250,57 @@
       return;
     }
 
+    if (currentTheme === 'ai') {
+      if (ly < horizonY || hitCloud(lx, ly) || hitUfoIndex(lx, ly) !== -1) {
+        spawnLaser(lx, ly);
+        if (reducedMotion) render();
+      }
+      return;
+    }
+
     var cl = hitCloud(lx, ly);
     if (cl) {
-      spawnCloudPoof(cl);
+      spawnCloudPoof(cl, false);
       if (reducedMotion) render();
       return;
     }
 
-    if (ly < horizonY) {
-      if (currentTheme === 'day') spawnBird(lx, ly);
-      else spawnMeteor(lx, ly);
+    if (currentTheme === 'sunset') {
+      var ba = hitBalloon(lx, ly);
+      if (ba) {
+        fireBalloonBurner(ba);
+        if (reducedMotion) render();
+        return;
+      }
+      var lt = hitLantern(lx, ly);
+      if (lt) {
+        boostLantern(lt);
+        if (reducedMotion) render();
+        return;
+      }
+      if (ly < horizonY) {
+        spawnLantern(lx, ly);
+        if (reducedMotion) render();
+      }
+      return;
+    }
+
+    if (currentTheme === 'night') {
+      var ow = hitOwl(lx, ly);
+      if (ow) {
+        reactOwl(ow);
+        if (reducedMotion) render();
+        return;
+      }
+      if (ly < horizonY) {
+        spawnFireflies(lx, ly);
+        if (reducedMotion) render();
+      }
+      return;
+    }
+
+    if (currentTheme === 'day' && ly < horizonY) {
+      spawnBird(lx, ly);
       if (reducedMotion) render();
     }
   });
