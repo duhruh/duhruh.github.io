@@ -720,7 +720,7 @@ html[data-theme="ai"] .mode-badge {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px 20px;
+  gap: 8px 14px;
   pointer-events: auto;
 }
 
@@ -728,11 +728,12 @@ html[data-theme="ai"] .mode-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 4px;
+  padding: 5px 2px;
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   font-size: 0.8rem;
   color: var(--ink-muted);
   text-decoration: none;
+  white-space: nowrap;
   border-bottom: 1px solid transparent;
   transition: color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
 }
@@ -1136,6 +1137,23 @@ html[data-theme="sunset"] .action-btn-primary {
   border-radius: 6px;
   display: block;
   margin: 0 auto;
+}
+
+.post-footer {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.post-footer-note {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.78rem;
+  color: var(--ink-subtle);
 }
 
 /* ==========================================================================
@@ -1588,6 +1606,85 @@ html[data-theme="ai"] .pgp-badge-accent {
 }
 
 /* ==========================================================================
+   Support / Ko-fi View
+   ========================================================================== */
+.support-showcase {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-bottom: 24px;
+}
+
+.support-art-wrap {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+}
+
+.pixel-mug {
+  display: block;
+  width: 88px;
+  height: 88px;
+  image-rendering: pixelated;
+}
+
+.mug-steam {
+  animation: steamFloat 2.4s ease-in-out infinite;
+}
+
+@keyframes steamFloat {
+  0%, 100% {
+    opacity: 0.55;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-0.6px);
+  }
+}
+
+.support-art-caption {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.66rem;
+  color: var(--ink-subtle);
+}
+
+.support-details {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.support-title {
+  margin: 2px 0 0;
+  font-size: 1.55rem;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.support-sub {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+
+.support-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* ==========================================================================
    Pixel toast & Ultimate badge
    ========================================================================== */
 .pixel-toast {
@@ -1695,7 +1792,8 @@ html[data-theme="ai"] .pgp-badge-accent {
     align-items: flex-start;
   }
 
-  .pgp-showcase {
+  .pgp-showcase,
+  .support-showcase {
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
@@ -1791,9 +1889,9 @@ html[data-theme="ai"] .pgp-badge-accent {
   }
 
   .links {
-    justify-content: space-between;
-    gap: 6px 8px;
-    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 6px 14px;
+    flex-wrap: wrap;
   }
 
   .links a {
@@ -1906,7 +2004,8 @@ html[data-theme="ai"] .pgp-badge-accent {
 
   .view.is-active,
   .bio-cursor,
-  .ult-badge {
+  .ult-badge,
+  .mug-steam {
     animation: none !important;
   }
 }

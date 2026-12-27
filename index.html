@@ -179,6 +179,17 @@
             </svg>
             <span>PGP Key</span>
           </a>
+
+          <a href="#support">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 8h1a4 4 0 0 1 0 8h-1"></path>
+              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
+              <line x1="6" y1="2" x2="6" y2="4"></line>
+              <line x1="10" y1="2" x2="10" y2="4"></line>
+              <line x1="14" y1="2" x2="14" y2="4"></line>
+            </svg>
+            <span>Support</span>
+          </a>
         </nav>
       </div>
     </section>
@@ -213,6 +224,19 @@
 
         <header id="postHeader" class="post-header"></header>
         <div id="postBody" class="prose"></div>
+        <footer class="post-footer">
+          <span class="post-footer-note">Found this useful?</span>
+          <a href="#support" class="action-btn action-btn-subtle">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 8h1a4 4 0 0 1 0 8h-1"></path>
+              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
+              <line x1="6" y1="2" x2="6" y2="4"></line>
+              <line x1="10" y1="2" x2="10" y2="4"></line>
+              <line x1="14" y1="2" x2="14" y2="4"></line>
+            </svg>
+            <span>Buy me a coffee</span>
+          </a>
+        </footer>
       </article>
     </section>
 
@@ -502,6 +526,82 @@
           <summary>View ASCII-armored public key block</summary>
           <pre id="pgpRawBlock" class="pgp-armor">Loading public key&hellip;</pre>
         </details>
+      </div>
+    </section>
+
+    <!-- ==================== SUPPORT / KO-FI VIEW ==================== -->
+    <section id="view-support" class="view" hidden aria-label="Support">
+      <div class="sheet sheet-md support-sheet">
+        <div class="sheet-topbar">
+          <a href="#home" class="back-btn">&larr; Home</a>
+          <span class="sheet-kicker">KO-FI TIP JAR</span>
+        </div>
+
+        <div class="support-showcase">
+          <div class="support-art-wrap" aria-hidden="true">
+            <svg class="pixel-mug" viewBox="0 0 16 16" width="88" height="88" shape-rendering="crispEdges">
+              <g class="mug-steam">
+                <rect x="6" y="1" width="1" height="1" fill="var(--accent-2)"></rect>
+                <rect x="5" y="2" width="1" height="2" fill="var(--accent-2)"></rect>
+                <rect x="10" y="1" width="1" height="1" fill="var(--accent-2)"></rect>
+                <rect x="9" y="2" width="1" height="2" fill="var(--accent-2)"></rect>
+              </g>
+              <rect x="3" y="5" width="8" height="1" fill="var(--ink)" opacity="0.22"></rect>
+              <rect x="3" y="6" width="8" height="7" fill="var(--accent)"></rect>
+              <rect x="4" y="6" width="1" height="6" fill="#ffffff" opacity="0.28"></rect>
+              <rect x="9" y="6" width="2" height="7" fill="#000000" opacity="0.2"></rect>
+              <rect x="11" y="7" width="2" height="1" fill="var(--accent)"></rect>
+              <rect x="13" y="8" width="1" height="3" fill="var(--accent)"></rect>
+              <rect x="11" y="11" width="2" height="1" fill="var(--accent)"></rect>
+              <rect x="5" y="8" width="1" height="1" fill="#ffffff"></rect>
+              <rect x="7" y="8" width="1" height="1" fill="#ffffff"></rect>
+              <rect x="5" y="9" width="3" height="1" fill="#ffffff"></rect>
+              <rect x="6" y="10" width="1" height="1" fill="#ffffff"></rect>
+              <rect x="2" y="13" width="10" height="1" fill="var(--ink-subtle)" opacity="0.45"></rect>
+            </svg>
+            <span class="support-art-caption">ko-fi.com/duhruh</span>
+          </div>
+
+          <div class="support-details">
+            <div class="pgp-badges">
+              <span class="pgp-badge pgp-badge-accent">KO-FI</span>
+              <span class="pgp-badge">One-time or monthly</span>
+              <span class="pgp-badge">0% platform fee</span>
+            </div>
+
+            <h2 class="support-title">Buy Me a Coffee</h2>
+            <p id="supportSub" class="support-sub">If my open-source projects, tools, or notes saved you time, a small tip helps keep the late-night builds going.</p>
+          </div>
+        </div>
+
+        <div class="resume-section">
+          <div class="section-label">
+            <span>WHAT IT FUELS</span>
+            <span class="hairline" aria-hidden="true"></span>
+          </div>
+          <div class="chip-group">
+            <span class="chip">Void</span>
+            <span class="chip">Ducks</span>
+            <span class="chip">stutter.js</span>
+            <span class="chip">TV Scale</span>
+            <span class="chip">Open Source</span>
+            <span class="chip">Notes &amp; Experiments</span>
+          </div>
+        </div>
+
+        <div class="support-actions">
+          <a class="action-btn action-btn-primary" href="https://ko-fi.com/duhruh" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 8h1a4 4 0 0 1 0 8h-1"></path>
+              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
+              <line x1="6" y1="2" x2="6" y2="4"></line>
+              <line x1="10" y1="2" x2="10" y2="4"></line>
+              <line x1="14" y1="2" x2="14" y2="4"></line>
+            </svg>
+            <span>Support on Ko-fi &#8599;</span>
+          </a>
+          <button id="copyKofiBtn" type="button" class="action-btn">Copy Ko-fi Link</button>
+        </div>
       </div>
     </section>
   </main>

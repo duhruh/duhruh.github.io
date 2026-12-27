@@ -11,10 +11,13 @@
 
   var BIO_HUMAN = 'Senior Software Engineer. I make things and hack on open source \u2014 currently building at Google.';
   var BIO_AI = 'Professional Prompt Engineer. Simultaneously reviewing code, drafting docs, triaging email, and shipping software \u2014 all without drinking coffee.';
+  var SUPPORT_SUB_HUMAN = 'If my open-source projects, tools, or notes saved you time, a small tip helps keep the late-night builds going.';
+  var SUPPORT_SUB_AI = 'Buy human David a coffee \u2014 the commit bot runs on tokens, not caffeine.';
 
   var PGP_FP_HEX = '60F4A2597C4CA693634AD8514168B590F23D8236';
   var PGP_FP_FORMATTED = '60F4 A259 7C4C A693 634A D851 4168 B590 F23D 8236';
   var PGP_CURL_CMD = 'curl -sL https://duhruh.me/me.pub | gpg --import';
+  var KOFI_URL = 'https://ko-fi.com/duhruh';
 
   var PALETTES = {
     day: {
@@ -165,6 +168,10 @@
   var viewPost = document.getElementById('view-post');
   var viewResume = document.getElementById('view-resume');
   var viewPgp = document.getElementById('view-pgp');
+  var viewSupport = document.getElementById('view-support');
+
+  var supportSubEl = document.getElementById('supportSub');
+  var copyKofiBtn = document.getElementById('copyKofiBtn');
 
   var blogListEl = document.getElementById('blogList');
   var postHeaderEl = document.getElementById('postHeader');
@@ -507,6 +514,9 @@
         ? 'co-authored-by: ai-david \u00b7 click to return'
         : 'click portrait to summon commit bot';
     }
+    if (supportSubEl) {
+      supportSubEl.textContent = aiOn ? SUPPORT_SUB_AI : SUPPORT_SUB_HUMAN;
+    }
   }
 
   function toggleAI() {
@@ -841,7 +851,7 @@
 
   // --- Hash Router ---
   function setActiveView(viewEl, subview) {
-    [viewHome, viewBlog, viewPost, viewResume, viewPgp].forEach(function (v) {
+    [viewHome, viewBlog, viewPost, viewResume, viewPgp, viewSupport].forEach(function (v) {
       if (!v) return;
       var active = v === viewEl;
       v.hidden = !active;
@@ -881,6 +891,14 @@
       setActiveView(viewPgp, true);
       drawPgpIdenticon(true);
       loadPgpKey();
+      return;
+    }
+    if (raw === 'support' || raw === 'kofi') {
+      activeRoute = 'support';
+      if (supportSubEl) {
+        supportSubEl.textContent = isAI ? SUPPORT_SUB_AI : SUPPORT_SUB_HUMAN;
+      }
+      setActiveView(viewSupport, true);
       return;
     }
     activeRoute = 'home';
@@ -1544,6 +1562,12 @@
         if (keyText) copyToClipboard(keyText, 'PGP public key copied!');
         else showToast('Could not load public key', 1800);
       });
+    });
+  }
+
+  if (copyKofiBtn) {
+    copyKofiBtn.addEventListener('click', function () {
+      copyToClipboard(KOFI_URL, 'Ko-fi link copied!');
     });
   }
 
