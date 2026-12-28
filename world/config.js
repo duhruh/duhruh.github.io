@@ -72,6 +72,29 @@
     'april-fools': "April Fools'"
   };
 
+  var ACTIVITIES = [
+    'coffee',
+    'fishing',
+    'coding',
+    'hammock',
+    'campfire',
+    'fire_coffee',
+    'fireworks',
+    'sleep'
+  ];
+
+  var ACTIVITY_LABELS = {
+    coffee: 'Coffee',
+    fishing: 'Fishing',
+    coding: 'Coding',
+    hammock: 'Hammock',
+    campfire: 'Campfire',
+    fire_coffee: 'Night Fire',
+    stargazing: 'Night Fire',
+    fireworks: 'Fireworks',
+    sleep: 'Sleep'
+  };
+
   var SEASON_WEATHER_WEIGHTS = {
     winter: { snow: 50, clear: 20, 'partly-cloudy': 15, rain: 10, fog: 5 },
     spring: { rain: 30, 'partly-cloudy': 25, clear: 25, storm: 10, fog: 10 },
@@ -944,6 +967,8 @@
     WEATHER_LABELS: WEATHER_LABELS,
     HOLIDAYS: HOLIDAYS,
     HOLIDAY_LABELS: HOLIDAY_LABELS,
+    ACTIVITIES: ACTIVITIES,
+    ACTIVITY_LABELS: ACTIVITY_LABELS,
     SEASON_WEATHER_WEIGHTS: SEASON_WEATHER_WEIGHTS,
     TIME_PALETTES: TIME_PALETTES,
     getTimeOfDay: getTimeOfDay,

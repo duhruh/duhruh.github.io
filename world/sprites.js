@@ -633,6 +633,66 @@
     '  R  '
   ];
 
+  /* ------------------------------------------------------------------
+   * High-craft 16-bit PNG preloader (./assets/world/*.png)
+   * ------------------------------------------------------------------ */
+
+  var WORLD_PNG_KEYS = [
+    'duck_classic', 'duckling', 'duck_scarf', 'duck_sunglasses',
+    'duck_raincoat', 'duck_santa', 'duck_pink', 'duck_ai',
+    'duck_party', 'duck_witch', 'duck_pilgrim', 'duck_leprechaun',
+    'christmas_tree', 'christmas_presents', 'santa_sleigh',
+    'nye_tower', 'pot_of_gold', 'val_heart',
+    'pumpkin_0', 'pumpkin_1', 'pumpkin_2', 'ghost', 'witch_broom',
+    'turkey_0', 'turkey_1', 'hay_bale',
+    'balloon', 'owl_0', 'owl_1', 'ufo', 'bat_0', 'bat_1', 'sun', 'moon',
+    'moon_0', 'moon_1', 'moon_2', 'moon_3',
+    'moon_harvest_0', 'moon_harvest_1', 'moon_harvest_2', 'moon_harvest_3'
+  ];
+
+  var worldImgMap = {};
+  for (var wi = 0; wi < WORLD_PNG_KEYS.length; wi++) {
+    (function (k) {
+      var img = new Image();
+      img.decoding = 'async';
+      img.src = './assets/world/' + k + '.png?v=2';
+      worldImgMap[k] = img;
+    })(WORLD_PNG_KEYS[wi]);
+  }
+
+  function getImg(key) {
+    var img = worldImgMap[key];
+    return (img && img.complete && img.naturalWidth > 0) ? img : null;
+  }
+
+  function drawImg(ctx, key, x, y, opts) {
+    var img = getImg(key);
+    if (!img || !ctx) return false;
+    var o = opts || {};
+    var w = o.w || img.naturalWidth;
+    var h = o.h || img.naturalHeight;
+    var ix = Math.round(x);
+    var iy = Math.round(y);
+    var prevA = ctx.globalAlpha;
+    if (o.alpha !== undefined && o.alpha !== 1) ctx.globalAlpha = prevA * o.alpha;
+    if (o.flipX || o.flipY) {
+      ctx.save();
+      ctx.translate(ix + (o.flipX ? w : 0), iy + (o.flipY ? h : 0));
+      ctx.scale(o.flipX ? -1 : 1, o.flipY ? -1 : 1);
+      ctx.drawImage(img, 0, 0, w, h);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, ix, iy, w, h);
+    }
+    ctx.globalAlpha = prevA;
+    return true;
+  }
+
+  window.WorldSpriteImages = {
+    get: getImg,
+    draw: drawImg
+  };
+
   window.WorldSprites = {
     drawSprite: drawSprite,
     CLOUD_SHAPES: CLOUD_SHAPES,

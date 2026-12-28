@@ -622,12 +622,7 @@
       var prevS = p.season || 'summer';
       var nextS = n.season || 'summer';
 
-      // Trigger rainbow when rain/storm clears up
-      if ((prevW === 'rain' || prevW === 'storm') && (nextW === 'clear' || nextW === 'partly-cloudy')) {
-        rainbowTimer = 18;
-        rainbowAlpha = Math.max(rainbowAlpha, 0.08);
-        sfx('rainbow');
-      }
+      // Rainbow is strictly reserved for St. Patrick's Day!
 
       // Pre-seed organic 2-3px snow drift when entering snow weather
       if (nextW === 'snow' || (nextS === 'winter' && nextW === 'snow')) {
@@ -708,16 +703,10 @@
       if (bounceSparkCooldown > 0) bounceSparkCooldown -= dt;
       if (!reduced) auroraPhase += dt;
 
-      // Rainbow fade
-      var stPat = st.holiday === 'st-patricks';
-      if (rainbowTimer > 0) rainbowTimer = Math.max(0, rainbowTimer - dt);
-      var targetRainbow = 0;
-      if (rainbowTimer > 0) {
-        targetRainbow = rainbowTimer < 3 ? (rainbowTimer / 3) * 0.78 : 0.78;
-      } else if (stPat) {
-        targetRainbow = 0.55;
-      }
-      rainbowAlpha += (targetRainbow - rainbowAlpha) * Math.min(1, dt * 2.0);
+      // Rainbow strictly appears only on St. Patrick's Day!
+      var targetRainbow = (st.holiday === 'st-patricks') ? 0.62 : 0;
+      rainbowTimer = 0;
+      rainbowAlpha += (targetRainbow - rainbowAlpha) * Math.min(1, dt * 3.0);
 
       // Lightning flash & natural storm bolts
       if (lightningFlash > 0) {
@@ -816,33 +805,6 @@
         if (!reduced) {
           d.x += windVx * d.depth * dt;
           d.y += d.speed * d.depth * dt;
-        }
-
-        // Cursor umbrella deflection
-        if (hasPtr && !reduced) {
-          var dxp = d.x - ptr.x;
-          var dyp = d.y - (ptr.y - 2);
-          var distSq = dxp * dxp + dyp * dyp;
-          if (distSq < umbR * umbR && dyp <= 2) {
-            // Deflect outwards around umbrella arc
-            var side = dxp >= 0 ? 1 : -1;
-            d.x = ptr.x + side * (umbR + 1.5);
-            d.y = Math.min(d.y, ptr.y - 2 - Math.sqrt(Math.max(0, umbR * umbR - Math.min(umbR * umbR, dxp * dxp))) * 0.3);
-            if (bounceSparkCooldown <= 0) {
-              bounceSparkCooldown = 0.045;
-              emitParticle({
-                x: ptr.x + dxp * 0.85,
-                y: ptr.y - 4 + dyp * 0.5,
-                vx: side * (16 + Math.random() * 20),
-                vy: -14 - Math.random() * 14,
-                gravity: 95,
-                life: 0,
-                maxLife: 0.24,
-                size: 1,
-                color: isAI ? '#a5f3fc' : '#e0f2fe'
-              });
-            }
-          }
         }
 
         if (d.x < -25) d.x = W + 20;
@@ -1082,6 +1044,7 @@
     }
 
     function drawRainbow(ctx) {
+      if (getState().holiday !== 'st-patricks') return;
       if (rainbowAlpha <= 0.01) return;
       var cx = Math.floor(W * 0.5);
       var cy = horizonY + 8;
@@ -1449,18 +1412,6 @@
           for (var s = 0; s < steps; s++) {
             ctx.fillRect(ix + Math.floor((dx * s) / steps), iy + s, 1, 1);
           }
-        }
-        // Subtle pixel umbrella shimmer when cursor deflects rain
-        if (ptr && isFinite(ptr.x) && isFinite(ptr.y) && ptr.inside !== false) {
-          ctx.globalAlpha = 0.25;
-          ctx.fillStyle = isAI ? '#38f2c8' : '#e0f2fe';
-          var ux = Math.round(ptr.x);
-          var uy = Math.round(ptr.y - 12);
-          ctx.fillRect(ux - 5, uy, 10, 1);
-          ctx.fillRect(ux - 8, uy + 1, 3, 1);
-          ctx.fillRect(ux + 5, uy + 1, 3, 1);
-          ctx.fillRect(ux - 10, uy + 2, 2, 1);
-          ctx.fillRect(ux + 8, uy + 2, 2, 1);
         }
         ctx.restore();
       }
@@ -1834,10 +1785,8 @@
         poofedRainClouds++;
         if (poofedRainClouds >= 3) {
           poofedRainClouds = 0;
-          rainbowTimer = 20;
-          rainbowAlpha = Math.max(rainbowAlpha, 0.14);
-          sfx('rainbow');
-          toast('Double... well, rainbow!', 3600);
+          sfx('chime');
+          toast('Cleared the rain clouds!', 2600);
         }
         return true;
       }

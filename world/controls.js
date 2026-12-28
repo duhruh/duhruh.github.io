@@ -14,7 +14,8 @@
       time: null,
       season: null,
       weather: null,
-      holiday: null
+      holiday: null,
+      activity: null
     };
     try {
       if (typeof window === 'undefined' || !window.sessionStorage) return out;
@@ -71,7 +72,8 @@
     { key: 'time', label: 'TIME', listKey: 'TIMES', labelsKey: 'TIME_LABELS' },
     { key: 'season', label: 'SEASON', listKey: 'SEASONS', labelsKey: 'SEASON_LABELS' },
     { key: 'weather', label: 'WEATHER', listKey: 'WEATHERS', labelsKey: 'WEATHER_LABELS' },
-    { key: 'holiday', label: 'HOLIDAY', listKey: 'HOLIDAYS', labelsKey: 'HOLIDAY_LABELS' }
+    { key: 'holiday', label: 'HOLIDAY', listKey: 'HOLIDAYS', labelsKey: 'HOLIDAY_LABELS' },
+    { key: 'activity', label: 'DAVID', listKey: 'ACTIVITIES', labelsKey: 'ACTIVITY_LABELS' }
   ];
 
   function getConfig() {
@@ -126,7 +128,8 @@
       time: null,
       season: null,
       weather: null,
-      holiday: null
+      holiday: null,
+      activity: null
     };
     if (!src) return out;
     var i, key, val;
@@ -160,7 +163,8 @@
       time: null,
       season: null,
       weather: null,
-      holiday: null
+      holiday: null,
+      activity: null
     };
     var panelOpen = false;
     var pillButtons = [];
@@ -257,6 +261,7 @@
         season: null,
         weather: null,
         holiday: null,
+        activity: null,
         ai: false
       };
       try {
@@ -385,7 +390,8 @@
             time: null,
             season: null,
             weather: null,
-            holiday: null
+            holiday: null,
+            activity: null
           };
           clearSessionOverrides();
           if (onChange) {
@@ -393,7 +399,8 @@
               time: null,
               season: null,
               weather: null,
-              holiday: null
+              holiday: null,
+              activity: null
             });
           }
           syncUI();

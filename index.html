@@ -15,7 +15,7 @@
   </script>
   <meta name="description" content="Hi! I'm David Rivera — Senior Software Engineer making things and hacking on open source at Google.">
   <meta name="author" content="David Rivera">
-  <link rel="icon" href="https://www.gravatar.com/avatar/53c3e800211ecbf9e38c588f993c128e?s=200">
+  <link rel="icon" href="./me.jpeg">
   <title>David Rivera</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -63,18 +63,20 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="./cover.css?v=5">
+  <link rel="stylesheet" href="./cover.css?v=10">
   <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" defer></script>
-  <script src="./world/config.js?v=5" defer></script>
-  <script src="./world/sprites.js?v=5" defer></script>
-  <script src="./world/weather.js?v=5" defer></script>
-  <script src="./world/holidays.js?v=5" defer></script>
-  <script src="./world/controls.js?v=5" defer></script>
-  <script src="./scene.js?v=5" defer></script>
+  <script src="./world/config.js?v=8" defer></script>
+  <script src="./world/sprites.js?v=7" defer></script>
+  <script src="./world/weather.js?v=7" defer></script>
+  <script src="./world/holidays.js?v=8" defer></script>
+  <script src="./world/character.js?v=20" defer></script>
+  <script src="./world/controls.js?v=7" defer></script>
+  <script src="./scene.js?v=10" defer></script>
 </head>
 
 <body>
   <canvas id="world" aria-hidden="true"></canvas>
+  <canvas id="characterLayer" aria-hidden="true"></canvas>
 
   <div class="sky-controls">
     <button id="worldToggle" type="button" class="world-toggle" aria-expanded="false" aria-controls="worldPanel" aria-label="Open world controls" title="World controls">
@@ -110,7 +112,7 @@
           <button id="avatarFlip" type="button" class="avatar-flip" aria-pressed="false" aria-label="Toggle AI commit bot persona" title="Click to flip between David and AI commit bot">
             <span class="avatar-inner">
               <span class="avatar-face avatar-front">
-                <img src="https://www.gravatar.com/avatar/53c3e800211ecbf9e38c588f993c128e?s=200" alt="David Rivera" width="76" height="76">
+                <img src="./me.jpeg" alt="David Rivera" width="76" height="76">
               </span>
               <span class="avatar-face avatar-back">
                 <img src="./ai_me.jpeg" alt="AI David commit bot" width="76" height="76">
@@ -124,8 +126,14 @@
               <span class="handle">@duhruh</span>
               <button id="modeBadge" type="button" class="mode-badge" aria-pressed="false" title="Toggle AI commit bot mode">HUMAN</button>
             </div>
-            <p id="bioText" class="bio">Senior Software Engineer. I make things and hack on open source &mdash; currently building at Google.</p>
-            <p id="bioHint" class="bio-hint">click portrait to summon commit bot</p>
+            <div class="bio-stack">
+              <p class="bio bio-sizer" aria-hidden="true">Professional Prompt Engineer. Simultaneously reviewing code, drafting docs, triaging email, and shipping software &mdash; all without drinking coffee.</p>
+              <p id="bioText" class="bio">Senior Software Engineer. I make things and hack on open source &mdash; currently building at Google.</p>
+            </div>
+            <div class="bio-hint-stack">
+              <p class="bio-hint bio-sizer" aria-hidden="true">co-authored-by: ai-david &middot; click to return</p>
+              <p id="bioHint" class="bio-hint">click portrait to summon commit bot</p>
+            </div>
           </div>
         </header>
 

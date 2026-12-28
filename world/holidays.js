@@ -583,11 +583,11 @@
     function layoutProps() {
       var S = getExternalSprites();
 
-      // Christmas tree + 3 presents on safe left margin (6%-15%)
+      // Christmas tree + presents on safe RIGHT background margin (never hidden behind David's tent!)
       var treeSz = getSpriteSize(S && S.CHRISTMAS_TREE, FB_CHRISTMAS_TREE);
       treePos.w = treeSz.w;
       treePos.h = treeSz.h;
-      treePos.x = Math.round(clamp(logicalW * 0.085, 8, Math.max(8, logicalW * 0.14 - treeSz.w * 0.5)));
+      treePos.x = Math.round(clamp(logicalW * 0.855, logicalW - 58, logicalW - 22));
       treePos.y = grassY + 2 - treeSz.h;
 
       var presSz = getSpriteSize(S && S.PRESENT, FB_PRESENT);
@@ -618,10 +618,10 @@
       nyeTower.topY = Math.max(18, nyeTower.bottomY - mastH);
       nyeTower.ballY = nyeTower.topY + Math.round((nyeTower.bottomY - nyeTower.topY - 12) * ballDropProgress);
 
-      // Halloween pumpkins along safe left & right grass edges
+      // Halloween pumpkins framing the bottom-left camp & right margin
       var pkSz = getSpriteSize(S && S.PUMPKIN_FACES && S.PUMPKIN_FACES[0], FB_PUMPKIN_FACES[0]);
-      var leftX1 = Math.round(logicalW * 0.07);
-      var leftX2 = Math.round(logicalW * 0.125);
+      var leftX1 = Math.round(logicalW * 0.015);
+      var leftX2 = Math.round(logicalW * 0.255);
       var rightX1 = Math.round(logicalW * 0.885);
       if (pumpkins.length !== 3) {
         pumpkins = [
@@ -1010,6 +1010,7 @@
       if (activeHoliday === 'new-years') return 'party';
       if (activeHoliday === 'halloween') return 'witch';
       if (activeHoliday === 'thanksgiving') return 'pilgrim';
+      if (activeHoliday === 'st-patricks') return 'leprechaun';
       return null;
     }
 
@@ -1412,7 +1413,8 @@
 
       // Christmas Santa sleigh & parachute presents
       if (activeHoliday === 'christmas') {
-        if (santa) {
+        var WSI = window.WorldSpriteImages;
+        if (santa && !(WSI && WSI.get('santa_sleigh'))) {
           var sy = Math.round(santa.y + Math.sin(santa.bobPhase) * 1.5);
           var sleighPal = {
             W: '#ffffff',
@@ -1456,9 +1458,13 @@
 
       // Halloween sky creatures
       if (activeHoliday === 'halloween') {
+        var WSIh = window.WorldSpriteImages;
+        var hasGhostImg = !!(WSIh && WSIh.get('ghost'));
+        var hasBatImg = !!(WSIh && WSIh.get('bat_0'));
+        var hasWitchImg = !!(WSIh && WSIh.get('witch_broom'));
         var ghostNormalPal = { W: '#f1f5f9', w: '#cbd5e1', S: '#cbd5e1', E: '#0f172a', K: '#0f172a', R: '#f1f5f9' };
         var ghostShyPal = { W: '#e0f2fe', w: '#bae6fd', S: '#bae6fd', E: '#1e293b', K: '#1e293b', R: '#fb7185' };
-        for (i = 0; i < ghosts.length; i++) {
+        for (i = 0; !hasGhostImg && i < ghosts.length; i++) {
           var gh = ghosts[i];
           var gExt = S && S.GHOST_FRAMES ? S.GHOST_FRAMES[gh.frame % S.GHOST_FRAMES.length] : null;
           var gFb = FB_GHOST_FRAMES[gh.frame % FB_GHOST_FRAMES.length];
@@ -1475,14 +1481,14 @@
         }
 
         var batPal = { B: '#1e1b2e', E: '#fbbf24', K: '#fbbf24' };
-        for (i = 0; i < bats.length; i++) {
+        for (i = 0; !hasBatImg && i < bats.length; i++) {
           var bt = bats[i];
           var bExt = S && S.BAT_FRAMES ? S.BAT_FRAMES[bt.frame % S.BAT_FRAMES.length] : null;
           var bFb = FB_BAT_FRAMES[bt.frame % FB_BAT_FRAMES.length];
           drawSpriteSafe(ctx, bExt, bFb, bt.x, bt.y, batPal, { flipX: bt.vx < 0 });
         }
 
-        if (witch) {
+        if (witch && !hasWitchImg) {
           var wPal = {
             K: '#1e1b2e', P: '#581c87', G: '#84cc16',
             B: '#92400e', S: '#92400e', Y: '#d97706'
@@ -1506,7 +1512,7 @@
             ctx.fillRect(hx, hy + 1, 3, 1);
             ctx.fillRect(hx + 1, hy + 2, 1, 1);
             ctx.globalAlpha = 1;
-          } else {
+          } else if (!(window.WorldSpriteImages && window.WorldSpriteImages.get('val_heart'))) {
             drawSpriteSafe(ctx, S && S.HEART, FB_HEART, ht.x, ht.y, { R: ht.color, W: '#ffffff', P: '#ffffff' }, { alpha: ha });
           }
         }
@@ -1896,12 +1902,179 @@
     function drawGroundLayer(ctx, pal) {
       var st = getState();
       var dark = isDarkTime(st);
-      if (activeHoliday === 'christmas') drawChristmasGround(ctx, dark);
-      else if (activeHoliday === 'new-years') drawNewYearsGround(ctx, dark);
-      else if (activeHoliday === 'halloween') drawHalloweenGround(ctx, st.isAI);
-      else if (activeHoliday === 'thanksgiving') drawThanksgivingGround(ctx, dark);
-      else if (activeHoliday === 'st-patricks') drawStPatricksGround(ctx, dark);
+      var WSI = window.WorldSpriteImages;
+      if (activeHoliday === 'christmas' && !(WSI && WSI.get('christmas_tree'))) drawChristmasGround(ctx, dark);
+      else if (activeHoliday === 'new-years' && !(WSI && WSI.get('nye_tower'))) drawNewYearsGround(ctx, dark);
+      else if (activeHoliday === 'halloween' && !(WSI && WSI.get('pumpkin_0'))) drawHalloweenGround(ctx, st.isAI);
+      else if (activeHoliday === 'thanksgiving' && !(WSI && WSI.get('turkey_0'))) drawThanksgivingGround(ctx, dark);
+      else if (activeHoliday === 'st-patricks' && !(WSI && WSI.get('pot_of_gold'))) drawStPatricksGround(ctx, dark);
       void pal;
+    }
+
+    function drawSkyHiRes(ctx) {
+      var WSI = window.WorldSpriteImages;
+      if (!WSI) return;
+      var i;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+
+      if (activeHoliday === 'christmas' && santa) {
+        var sImg = WSI.get('santa_sleigh');
+        if (sImg) {
+          var sy = Math.round(santa.y + Math.sin(santa.bobPhase) * 1.5) * 2;
+          var sx = Math.round(santa.x * 2 + santa.w - sImg.naturalWidth * 0.5);
+          WSI.draw(ctx, 'santa_sleigh', sx, sy - 8, { flipX: santa.dir === -1 });
+        }
+      } else if (activeHoliday === 'halloween') {
+        for (i = 0; i < ghosts.length; i++) {
+          var gh = ghosts[i];
+          var gImg = WSI.get('ghost');
+          if (gImg) {
+            WSI.draw(ctx, 'ghost', gh.x * 2 - 4, gh.y * 2 - 4, { flipX: gh.vx < 0, alpha: gh.shy > 0 ? 0.45 : 0.88 });
+          }
+        }
+        for (i = 0; i < bats.length; i++) {
+          var bt = bats[i];
+          var bKey = bt.frame === 0 ? 'bat_0' : 'bat_1';
+          if (WSI.get(bKey)) {
+            WSI.draw(ctx, bKey, bt.x * 2 - 4, bt.y * 2 - 4, { flipX: bt.vx < 0 });
+          }
+        }
+        if (witch && WSI.get('witch_broom')) {
+          WSI.draw(ctx, 'witch_broom', witch.x * 2 - 4, witch.y * 2 - 8, { flipX: witch.dir === -1 });
+        }
+      } else if (activeHoliday === 'valentines') {
+        for (i = 0; i < hearts.length; i++) {
+          var ht = hearts[i];
+          if (ht.mini) continue;
+          var ha = ht.life > ht.maxLife - 1.5 ? clamp((ht.maxLife - ht.life) / 1.5, 0, 1) : 0.92;
+          if (WSI.get('val_heart')) {
+            WSI.draw(ctx, 'val_heart', ht.x * 2 - 2, ht.y * 2 - 2, { alpha: ha });
+          }
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawGroundHiRes(ctx) {
+      var WSI = window.WorldSpriteImages;
+      if (!WSI) return;
+      var st = getState();
+      var dark = isDarkTime(st);
+      var i;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+
+      if (activeHoliday === 'christmas') {
+        var tImg = WSI.get('christmas_tree');
+        if (tImg) {
+          var tcx = treePos.x * 2 + treePos.w;
+          var gy2 = grassY * 2 + 8;
+          // Soft grounded shadow under tree
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.fillRect(Math.round(tcx - tImg.naturalWidth * 0.36), gy2 - 3, Math.round(tImg.naturalWidth * 0.72), 4);
+          var tx2 = Math.round(tcx - tImg.naturalWidth / 2);
+          var ty2 = Math.round(gy2 - tImg.naturalHeight);
+          if (dark) {
+            ctx.globalAlpha = 0.22;
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(Math.round(tcx), Math.round(ty2 + 5), 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+          WSI.draw(ctx, 'christmas_tree', tx2, ty2);
+          // Animated twinkle light dots over ornaments matching TREE_LIGHT_MODES
+          var mode = TREE_LIGHT_MODES[treeLightIdx];
+          var bulbCoords = [
+            [-6, 26], [6, 32], [-10, 44], [2, 42], [12, 48],
+            [-14, 58], [-2, 60], [10, 62], [-18, 70], [4, 72], [18, 70]
+          ];
+          for (i = 0; i < bulbCoords.length; i++) {
+            var bc = bulbCoords[i];
+            var col = treeBulbColor(i % 4, mode, dark);
+            if (col === '#14532d') continue;
+            ctx.globalAlpha = dark ? 0.36 : 0.2;
+            ctx.fillStyle = col;
+            ctx.fillRect(Math.round(tcx + bc[0] - 2), Math.round(ty2 + bc[1] - 2), 6, 6);
+            ctx.globalAlpha = 1;
+            ctx.fillRect(Math.round(tcx + bc[0]), Math.round(ty2 + bc[1]), 2, 2);
+          }
+          var pImg = WSI.get('christmas_presents');
+          if (pImg) {
+            WSI.draw(ctx, 'christmas_presents', Math.round(tcx - pImg.naturalWidth / 2 - 4), gy2 - pImg.naturalHeight + 4);
+          }
+        }
+      } else if (activeHoliday === 'new-years') {
+        var nImg = WSI.get('nye_tower');
+        if (nImg) {
+          var nx = Math.round(nyeTower.x * 2 - nImg.naturalWidth / 2);
+          var ny = Math.round(nyeTower.bottomY * 2 + 4 - nImg.naturalHeight);
+          WSI.draw(ctx, 'nye_tower', nx, ny);
+          // Sparkle glint on crystal ball
+          var ballY2 = Math.round(nyeTower.ballY * 2 - 4);
+          if (dark) {
+            ctx.globalAlpha = 0.22 + 0.08 * Math.sin(timeAcc * 6);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(Math.round(nyeTower.x * 2), Math.min(ballY2 + 8, ny + 18), 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        }
+      } else if (activeHoliday === 'halloween') {
+        for (i = 0; i < pumpkins.length; i++) {
+          var pk = pumpkins[i];
+          var pKey = 'pumpkin_' + (pk.face % 3);
+          var pkImg = WSI.get(pKey);
+          if (pkImg) {
+            var pby = Math.round((pk.y - Math.sin(pk.bounce * Math.PI) * 2) * 2);
+            var flick = 0.68 + 0.32 * Math.sin(timeAcc * 9 + pk.flicker);
+            ctx.globalAlpha = flick * 0.22;
+            ctx.fillStyle = (pk.face === 3 || st.isAI) ? '#38f2c8' : '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(Math.round(pk.x * 2 + pkImg.naturalWidth * 0.5), Math.round(pby + pkImg.naturalHeight * 0.55), pkImg.naturalWidth * 0.65, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            WSI.draw(ctx, pKey, Math.round(pk.x * 2), pby);
+          }
+        }
+      } else if (activeHoliday === 'thanksgiving') {
+        var hImg = WSI.get('hay_bale');
+        if (hImg) {
+          WSI.draw(ctx, 'hay_bale', Math.round(hayPos.x * 2 - 8), Math.round(grassY * 2 + 6 - hImg.naturalHeight));
+        }
+        var tkKey = turkey.puffTimer > 0 ? 'turkey_1' : (Math.floor(turkey.stepPhase) % 2 === 0 ? 'turkey_0' : 'turkey_1');
+        var tkImg = WSI.get(tkKey);
+        if (tkImg) {
+          var tkBob = turkey.pauseTimer > 0 ? 0 : (Math.sin(turkey.stepPhase * 2) > 0.6 ? -2 : 0);
+          WSI.draw(ctx, tkKey, Math.round(turkey.x * 2), Math.round(grassY * 2 + 6 - tkImg.naturalHeight + turkey.hopY * 2 + tkBob), { flipX: turkey.dir === -1 });
+        }
+        // Rising embers from David's campfire (skipping duplicate tiny campfire!)
+        for (i = 0; i < embers.length; i++) {
+          var em = embers[i];
+          ctx.globalAlpha = clamp(1 - em.life / em.maxLife, 0, 1);
+          ctx.fillStyle = em.color;
+          ctx.fillRect(Math.round(em.x * 2), Math.round(em.y * 2), 2, 2);
+        }
+        ctx.globalAlpha = 1;
+      } else if (activeHoliday === 'st-patricks') {
+        var pgImg = WSI.get('pot_of_gold');
+        if (pgImg) {
+          var gx = Math.round(potPos.x * 2 - 6);
+          var gy = Math.round(grassY * 2 + 6 - pgImg.naturalHeight);
+          ctx.globalAlpha = dark ? 0.24 : 0.14;
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(Math.round(gx + pgImg.naturalWidth * 0.5), Math.round(gy + pgImg.naturalHeight * 0.45), pgImg.naturalWidth * 0.62, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          WSI.draw(ctx, 'pot_of_gold', gx, gy);
+        }
+      }
+
+      ctx.restore();
     }
 
     function onPointerMove(lx, ly) {
@@ -2197,8 +2370,10 @@
       isAprilFools: isAprilFools,
       update: update,
       drawSkyLayer: drawSkyLayer,
+      drawSkyHiRes: drawSkyHiRes,
       drawWaterReflections: drawWaterReflections,
       drawGroundLayer: drawGroundLayer,
+      drawGroundHiRes: drawGroundHiRes,
       onPointerMove: onPointerMove,
       onClick: onClick,
       onLaserSegment: onLaserSegment

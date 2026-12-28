@@ -272,6 +272,20 @@ html[data-theme="ai"] body::after {
   image-rendering: crisp-edges;
 }
 
+/* High-density (2x world resolution) persistent character overlay canvas */
+#characterLayer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 /* Top-right sky control */
 .sky-controls {
   position: fixed;
@@ -695,6 +709,8 @@ html[data-theme="ai"] .world-toggle {
 
 .mode-badge {
   appearance: none;
+  min-width: 66px;
+  text-align: center;
   font-family: "Silkscreen", monospace;
   font-size: 0.6rem;
   letter-spacing: 0.04em;
@@ -724,29 +740,44 @@ html[data-theme="ai"] .mode-badge {
   box-shadow: 0 0 12px rgba(232, 72, 85, 0.28);
 }
 
+.bio-stack,
+.bio-hint-stack {
+  display: grid;
+}
+
+.bio-stack > .bio,
+.bio-hint-stack > .bio-hint {
+  grid-area: 1 / 1;
+}
+
+.bio-sizer {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
 .bio {
   margin: 0;
   font-size: 0.96rem;
   color: var(--ink-muted);
   max-width: 46ch;
   line-height: 1.55;
-  min-height: 3.1em;
 }
 
 .bio-binary {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.82em;
+  font-size: 0.78em;
   color: var(--accent-2);
   opacity: 0.92;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
 }
 
 .bio-binary-dim {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.82em;
+  font-size: 0.78em;
   color: var(--accent-2);
   opacity: 0.4;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
 }
 
 .bio-decoded {
@@ -2188,6 +2219,10 @@ html[data-theme="ai"] .pgp-badge-accent {
    Responsive adjustments
    ========================================================================== */
 @media (max-width: 640px) {
+  .stage {
+    padding-top: 72px;
+  }
+
   .sheet {
     padding: 22px 18px 26px;
     border-radius: 12px;
@@ -2219,13 +2254,18 @@ html[data-theme="ai"] .pgp-badge-accent {
 }
 
 @media (max-width: 560px) {
+  .sky-controls {
+    top: 14px;
+    right: 16px;
+  }
+
   .stage {
-    padding: 20px 16px 120px;
+    padding: 70px 16px 120px;
     justify-content: flex-start;
   }
 
   .stage.is-subview {
-    padding: 66px 14px 140px;
+    padding: 68px 14px 140px;
   }
 
   .content {
@@ -2236,7 +2276,6 @@ html[data-theme="ai"] .pgp-badge-accent {
     flex-direction: row;
     align-items: flex-start;
     gap: 14px;
-    padding-right: 44px;
   }
 
   .avatar-flip {
@@ -2260,7 +2299,6 @@ html[data-theme="ai"] .pgp-badge-accent {
   .bio {
     font-size: 0.85rem;
     line-height: 1.42;
-    min-height: 2.84em;
   }
 
   .bio-hint {
@@ -2330,27 +2368,44 @@ html[data-theme="ai"] .pgp-badge-accent {
   }
 
   .world-panel {
-    top: 64px;
-    right: 14px;
+    top: 60px;
+    right: 16px;
   }
 }
 
 /* ==========================================================================
    Clean Printable Resume (@media print)
    ========================================================================== */
-@media print {
-  @page {
-    margin: 0.55in;
-  }
+@page {
+  size: auto;
+  margin: 0.4in 0.45in;
+}
 
+@media print {
+  :root,
   html,
+  html[data-theme],
   body {
+    --ink: #111827 !important;
+    --ink-muted: #374151 !important;
+    --ink-subtle: #4b5563 !important;
+    --hairline: #d1d5db !important;
+    --inline-code-bg: #f3f4f6 !important;
+    --sheet-bg: #ffffff !important;
+    --accent: #111827 !important;
+    --accent-2: #111827 !important;
     background: #fff !important;
     color: #111827 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
   }
 
   body::after,
   #world,
+  #characterLayer,
   .sky-controls,
   .world-panel,
   #toast,
@@ -2374,13 +2429,72 @@ html[data-theme="ai"] .pgp-badge-accent {
     display: block !important;
   }
 
-  .sheet {
-    max-width: none !important;
+  .sheet,
+  #view-resume .resume-sheet {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    box-sizing: border-box !important;
     background: #fff !important;
     border: 0 !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
-    padding: 0 !important;
+    padding: 0.45in 0.55in 0.25in !important;
+  }
+
+  .resume-header {
+    margin-bottom: 10px !important;
+  }
+
+  .resume-summary {
+    margin: 0 0 14px !important;
+    line-height: 1.45 !important;
+    font-size: 0.88rem !important;
+  }
+
+  .resume-section {
+    margin-top: 14px !important;
+  }
+
+  .section-label {
+    margin-bottom: 10px !important;
+  }
+
+  .timeline-item {
+    padding-bottom: 12px !important;
+  }
+
+  .timeline-item p,
+  .timeline-item ul {
+    font-size: 0.83rem !important;
+    line-height: 1.42 !important;
+  }
+
+  .timeline-item li {
+    margin-bottom: 2px !important;
+  }
+
+  .earlier-roles {
+    margin-top: 10px !important;
+    padding-top: 8px !important;
+  }
+
+  .resume-grid {
+    gap: 18px !important;
+    margin-top: 2px !important;
+  }
+
+  .resume-header,
+  .timeline-item,
+  .edu-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .section-label {
+    break-after: avoid;
+    page-break-after: avoid;
   }
 
   .resume-role,
@@ -2388,9 +2502,16 @@ html[data-theme="ai"] .pgp-badge-accent {
     color: #111827 !important;
   }
 
+  .resume-meta a {
+    color: #374151 !important;
+    border-bottom: 0 !important;
+  }
+
   .timeline-item::before {
     background: #111827 !important;
     border-color: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .earlier-roles {
@@ -2409,6 +2530,8 @@ html[data-theme="ai"] .pgp-badge-accent {
     background: #f3f4f6 !important;
     border-color: #d1d5db !important;
     color: #111827 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
 

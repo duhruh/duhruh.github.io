@@ -4,6 +4,7 @@
   var WC = window.WorldConfig || null;
   var WS = window.WorldSprites || null;
   var PIXEL = 4;
+  var CHAR_SCALE = 2;
   var SKY_CYCLE = WC ? WC.TIMES.slice() : ['early-morning', 'morning', 'mid-day', 'afternoon', 'sunset', 'night', 'midnight'];
   var KONAMI = [
     'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown',
@@ -197,6 +198,8 @@
 
   var canvas = document.getElementById('world');
   var ctx = canvas.getContext('2d');
+  var charCanvas = document.getElementById('characterLayer');
+  var charCtx = charCanvas ? charCanvas.getContext('2d') : null;
   var stageEl = document.querySelector('.stage');
   var skyToggle = document.getElementById('skyToggle');
   var worldToggle = document.getElementById('worldToggle');
@@ -243,7 +246,7 @@
   var currentTheme = document.documentElement.getAttribute('data-theme') || 'mid-day';
   if (currentTheme === 'day') currentTheme = 'mid-day';
   var isAI = currentTheme === 'ai';
-  var overrides = { time: null, season: null, weather: null, holiday: null };
+  var overrides = { time: null, season: null, weather: null, holiday: null, activity: null };
   var resolved = {
     time: WC ? WC.getTimeOfDay() : (SKY_CYCLE.indexOf(currentTheme) !== -1 ? currentTheme : 'mid-day'),
     season: WC ? WC.getSeason() : 'spring',
@@ -287,6 +290,7 @@
 
   var weatherEngine = null;
   var holidayEngine = null;
+  var characterEngine = null;
   var worldControls = null;
 
   var duck = {
@@ -502,7 +506,7 @@
       var hHat = holidayEngine.getDuckCostume();
       if (hHat) return hHat;
     }
-    if (resolved.weather === 'storm') return 'raincoat';
+    if (resolved.weather === 'rain' || resolved.weather === 'storm') return 'raincoat';
     if (resolved.season === 'winter') return 'scarf';
     if (resolved.season === 'summer' && (resolved.time === 'mid-day' || resolved.time === 'afternoon') && (resolved.weather === 'clear' || resolved.weather === 'partly-cloudy')) {
       return 'sunglasses';
@@ -568,6 +572,15 @@
       if (isInit || prev.holiday !== resolved.holiday) {
         holidayEngine.onHolidayChange(resolved.holiday);
       }
+    }
+    if (characterEngine && typeof characterEngine.onEnvironmentChange === 'function') {
+      characterEngine.onEnvironmentChange(prev, {
+        time: resolved.time,
+        season: resolved.season,
+        weather: resolved.weather,
+        holiday: resolved.holiday,
+        isAI: isAI
+      });
     }
 
     scheduleAmbientForTheme(currentTheme);
@@ -1368,6 +1381,12 @@
     canvas.height = logicalH;
     ctx.imageSmoothingEnabled = false;
 
+    if (charCanvas && charCtx) {
+      charCanvas.width = logicalW * CHAR_SCALE;
+      charCanvas.height = logicalH * CHAR_SCALE;
+      charCtx.imageSmoothingEnabled = false;
+    }
+
     horizonY = Math.floor(logicalH * 0.86);
     waterH = Math.max(6, Math.floor(logicalH * 0.055));
     grassY = horizonY + waterH;
@@ -1377,6 +1396,15 @@
     }
     if (holidayEngine && typeof holidayEngine.resize === 'function') {
       holidayEngine.resize(logicalW, logicalH, horizonY, waterH, grassY);
+    }
+    if (characterEngine && typeof characterEngine.resize === 'function') {
+      characterEngine.resize(
+        logicalW * CHAR_SCALE,
+        logicalH * CHAR_SCALE,
+        horizonY * CHAR_SCALE,
+        waterH * CHAR_SCALE,
+        grassY * CHAR_SCALE
+      );
     }
 
     initWorld();
@@ -2074,6 +2102,9 @@
     if (holidayEngine && typeof holidayEngine.update === 'function') {
       holidayEngine.update(dt);
     }
+    if (characterEngine && typeof characterEngine.update === 'function') {
+      characterEngine.update(dt);
+    }
 
     for (var p = particles.length - 1; p >= 0; p--) {
       var pt = particles[p];
@@ -2226,9 +2257,142 @@
     return { x: cx - Math.floor(w / 2), y: cy - Math.floor(h / 2), cx: cx, cy: cy, w: w, h: h, scale: scale, cel: cel };
   }
 
+  function hasWorldImg(key) {
+    return !!(window.WorldSpriteImages && window.WorldSpriteImages.get(key));
+  }
+
+  function getDuckSpriteKey() {
+    if (isAI) return 'duck_ai';
+    var hatKey = getDuckHatKey();
+    if (hatKey === 'santa') return 'duck_santa';
+    if (hatKey === 'party') return 'duck_party';
+    if (hatKey === 'witch') return 'duck_witch';
+    if (hatKey === 'pilgrim') return 'duck_pilgrim';
+    if (hatKey === 'leprechaun') return 'duck_leprechaun';
+    if (hatKey === 'raincoat') return 'duck_raincoat';
+    if (hatKey === 'scarf') return 'duck_scarf';
+    if (hatKey === 'sunglasses') return 'duck_sunglasses';
+    return 'duck_classic';
+  }
+
+  function drawWorldHiRes(cctx, pal) {
+    var WSI = window.WorldSpriteImages;
+    if (!WSI || !cctx) return;
+    cctx.save();
+    cctx.imageSmoothingEnabled = false;
+
+    // 1) Celestial (Sun / Moon)
+    var cb = getCelestialBounds(pal);
+    if (cb) {
+      var cloudDim = (resolved.weather === 'rain' || resolved.weather === 'fog') ? 0.52 : (resolved.weather === 'partly-cloudy' ? 0.86 : 1);
+      var cKey;
+      if (cb.cel.type === 'sun') {
+        cKey = 'sun';
+      } else {
+        var isHarvest = resolved.holiday === 'halloween' || cb.cel.size === 'large';
+        cKey = (isHarvest ? 'moon_harvest_' : 'moon_') + (moonPhase % 4);
+        if (!WSI.get(cKey)) cKey = 'moon';
+      }
+      var cImg = WSI.get(cKey);
+      if (cImg) {
+        var cw = cImg.naturalWidth * (cb.scale > 1 ? 1.35 : 1);
+        var ch = cImg.naturalHeight * (cb.scale > 1 ? 1.35 : 1);
+        cctx.globalAlpha = 0.14 * cloudDim;
+        cctx.fillStyle = cb.cel.glow || cb.cel.color || '#fde68a';
+        cctx.beginPath();
+        cctx.arc(cb.cx * CHAR_SCALE, cb.cy * CHAR_SCALE, Math.max(cw, ch) * 0.65, 0, Math.PI * 2);
+        cctx.fill();
+        cctx.globalAlpha = 1;
+        WSI.draw(cctx, cKey, cb.cx * CHAR_SCALE - cw * 0.5, cb.cy * CHAR_SCALE - ch * 0.5, { w: cw, h: ch, alpha: cloudDim });
+      }
+    }
+
+    // 2) Hot-air balloons
+    if (hasWorldImg('balloon')) {
+      for (var bi = 0; bi < balloons.length; bi++) {
+        var ba = balloons[bi];
+        var bImg = WSI.get('balloon');
+        WSI.draw(cctx, 'balloon', ba.x * CHAR_SCALE + 7 - bImg.naturalWidth * 0.5, ba.y * CHAR_SCALE - 4);
+        if (ba.burnerTimer > 0 && Math.sin(elapsed * 28) > 0) {
+          cctx.fillStyle = '#fef08a';
+          cctx.fillRect(Math.round(ba.x * CHAR_SCALE + 6), Math.round(ba.y * CHAR_SCALE + 16), 2, 2);
+        }
+      }
+    }
+
+    // 3) Night Owls
+    if (hasWorldImg('owl_0')) {
+      for (var oi = 0; oi < owls.length; oi++) {
+        var ow = owls[oi];
+        var oKey = Math.sin(ow.flap) > 0 ? 'owl_0' : 'owl_1';
+        WSI.draw(cctx, oKey, ow.x * CHAR_SCALE - 2, ow.y * CHAR_SCALE - 4, { flipX: ow.dir < 0 });
+      }
+    }
+
+    // 4) AI UFOs
+    if (hasWorldImg('ufo')) {
+      for (var ui = 0; ui < ufos.length; ui++) {
+        var uf = ufos[ui];
+        var uImg = WSI.get('ufo');
+        var ux = uf.x * CHAR_SCALE + 11 - uImg.naturalWidth * 0.5;
+        var uy = uf.y * CHAR_SCALE - 4;
+        WSI.draw(cctx, 'ufo', ux, uy);
+        var beamA = 0.2 + 0.3 * (0.5 + 0.5 * Math.sin(elapsed * 8 + uf.phase));
+        cctx.globalAlpha = beamA;
+        cctx.fillStyle = '#38f2c8';
+        cctx.fillRect(Math.round(uf.x * CHAR_SCALE + 10), Math.round(uy + uImg.naturalHeight), 2, 3);
+        cctx.globalAlpha = 1;
+      }
+    }
+
+    // 5) Holiday Sky Hi-Res (Santa sleigh, ghosts, bats, witch, hearts)
+    if (holidayEngine && typeof holidayEngine.drawSkyHiRes === 'function') {
+      holidayEngine.drawSkyHiRes(cctx, pal);
+    }
+
+    // 6) Ducks (Main + Spring Ducklings + Valentine's Pink Companion)
+    var m = getDuckMetrics();
+    var flipY = !!(holidayEngine && typeof holidayEngine.isAprilFools === 'function' && holidayEngine.isAprilFools());
+    if (resolved.season === 'spring' && hasWorldImg('duckling')) {
+      var dlImg = WSI.get('duckling');
+      for (var d = 0; d < 2; d++) {
+        var offset = (d + 1) * 7 + 3;
+        var lx = m.x - duck.dir * offset;
+        if (lx < 2 || lx > logicalW - 7) continue;
+        var hop = ducklingHops[d] > 0 ? Math.round(Math.sin((ducklingHops[d] / 0.34) * Math.PI) * 3) : 0;
+        var bob = Math.sin(duck.bobPhase - (d + 1) * 0.9) > 0.35 ? 1 : 0;
+        var ly = horizonY + Math.max(1, Math.floor(waterH * 0.35)) - 1 - bob - hop;
+        WSI.draw(cctx, 'duckling', lx * CHAR_SCALE + 5 - dlImg.naturalWidth * 0.5, (ly + 4) * CHAR_SCALE - dlImg.naturalHeight + 1, { flipX: duck.dir < 0, flipY: flipY });
+      }
+    }
+    if (holidayEngine && typeof holidayEngine.hasCompanionDuck === 'function' && holidayEngine.hasCompanionDuck() && hasWorldImg('duck_pink')) {
+      var px = m.x - duck.dir * 12;
+      if (px >= 2 && px <= logicalW - 11) {
+        var pbob = Math.sin(duck.bobPhase - 0.7) > 0.35 ? 1 : 0;
+        var py = horizonY + Math.max(1, Math.floor(waterH * 0.35)) - 3 - pbob;
+        var pkImg = WSI.get('duck_pink');
+        WSI.draw(cctx, 'duck_pink', px * CHAR_SCALE + 9 - pkImg.naturalWidth * 0.5, (py + 6) * CHAR_SCALE - pkImg.naturalHeight + 1, { flipX: duck.dir < 0, flipY: flipY });
+      }
+    }
+    var mainKey = getDuckSpriteKey();
+    var useKey = WSI.get(mainKey) ? mainKey : 'duck_classic';
+    var dImg = WSI.get(useKey);
+    if (dImg) {
+      WSI.draw(cctx, useKey, m.x * CHAR_SCALE + m.w - dImg.naturalWidth * 0.5, (m.y + m.h) * CHAR_SCALE - dImg.naturalHeight + 1, { flipX: duck.dir < 0, flipY: flipY });
+    }
+
+    // 7) Holiday Ground Hi-Res (Christmas tree + presents, NYE tower, pumpkins, turkey, hay bale, pot of gold)
+    if (holidayEngine && typeof holidayEngine.drawGroundHiRes === 'function') {
+      holidayEngine.drawGroundHiRes(cctx, pal);
+    }
+
+    cctx.restore();
+  }
+
   function drawCelestial(pal) {
     var b = getCelestialBounds(pal);
     if (!b || !WS || typeof WS.drawSprite !== 'function') return;
+    if (b.cel.type === 'sun' ? hasWorldImg('sun') : (hasWorldImg('moon_' + (moonPhase % 4)) || hasWorldImg('moon'))) return;
     var cel = b.cel;
     var cloudDim = (resolved.weather === 'rain' || resolved.weather === 'fog') ? 0.52 : (resolved.weather === 'partly-cloudy' ? 0.86 : 1);
 
@@ -2279,7 +2443,7 @@
     var flipY = !!(holidayEngine && typeof holidayEngine.isAprilFools === 'function' && holidayEngine.isAprilFools());
 
     // Spring mini ducklings trailing behind main duck
-    if (resolved.season === 'spring' && WS && WS.DUCKLING) {
+    if (resolved.season === 'spring' && WS && WS.DUCKLING && !hasWorldImg('duckling')) {
       for (var d = 0; d < 2; d++) {
         var offset = (d + 1) * 7 + 3;
         var lx = m.x - duck.dir * offset;
@@ -2297,7 +2461,7 @@
     }
 
     // Valentine's pink companion duck swimming beside main duck
-    if (holidayEngine && typeof holidayEngine.hasCompanionDuck === 'function' && holidayEngine.hasCompanionDuck() && WS && typeof WS.drawSprite === 'function') {
+    if (holidayEngine && typeof holidayEngine.hasCompanionDuck === 'function' && holidayEngine.hasCompanionDuck() && WS && typeof WS.drawSprite === 'function' && !hasWorldImg('duck_pink')) {
       var px = m.x - duck.dir * 12;
       if (px >= 2 && px <= logicalW - 11) {
         var pbob = Math.sin(duck.bobPhase - 0.7) > 0.35 ? 1 : 0;
@@ -2313,6 +2477,7 @@
   }
 
   function drawDuck(pal) {
+    if (hasWorldImg(getDuckSpriteKey()) || hasWorldImg('duck_classic')) return;
     var m = getDuckMetrics();
     var dx = m.x;
     var dy = m.y;
@@ -2417,6 +2582,7 @@
   }
 
   function drawBalloons() {
+    if (hasWorldImg('balloon')) return;
     for (var i = 0; i < balloons.length; i++) {
       var ba = balloons[i];
       var x0 = Math.floor(ba.x);
@@ -2492,6 +2658,7 @@
   }
 
   function drawOwls() {
+    if (hasWorldImg('owl_0')) return;
     for (var i = 0; i < owls.length; i++) {
       var ow = owls[i];
       var frame = Math.sin(ow.flap) > 0 ? OWL_FRAMES[0] : OWL_FRAMES[1];
@@ -2537,6 +2704,7 @@
   }
 
   function drawUfos() {
+    if (hasWorldImg('ufo')) return;
     for (var i = 0; i < ufos.length; i++) {
       var uf = ufos[i];
       var x0 = Math.floor(uf.x);
@@ -2656,6 +2824,15 @@
     if (weatherEngine && typeof weatherEngine.drawGroundLayer === 'function') {
       weatherEngine.drawGroundLayer(ctx, pal);
     }
+    if (charCtx && charCanvas) {
+      charCtx.clearRect(0, 0, charCanvas.width, charCanvas.height);
+      drawWorldHiRes(charCtx, pal);
+      if (characterEngine && typeof characterEngine.drawGroundLayer === 'function') {
+        characterEngine.drawGroundLayer(charCtx, pal);
+      }
+    } else if (characterEngine && typeof characterEngine.drawGroundLayer === 'function') {
+      characterEngine.drawGroundLayer(ctx, pal);
+    }
     drawFireflies();
     if (weatherEngine && typeof weatherEngine.drawForegroundLayer === 'function') {
       weatherEngine.drawForegroundLayer(ctx, pal);
@@ -2698,7 +2875,7 @@
   function hitCelestial(lx, ly) {
     var b = getCelestialBounds(getActivePalette());
     if (!b) return null;
-    if (lx >= b.x - 2 && lx <= b.x + b.w + 2 && ly >= b.y - 2 && ly <= b.y + b.h + 2) {
+    if (lx >= b.x - 5 && lx <= b.x + b.w + 5 && ly >= b.y - 5 && ly <= b.y + b.h + 5) {
       return b;
     }
     return null;
@@ -2809,6 +2986,9 @@
     if (holidayEngine && typeof holidayEngine.onPointerMove === 'function') {
       holidayEngine.onPointerMove(lx, ly);
     }
+    if (characterEngine && typeof characterEngine.onPointerMove === 'function') {
+      characterEngine.onPointerMove(lx * CHAR_SCALE, ly * CHAR_SCALE);
+    }
 
     if (duck.hoverCooldown <= 0 && hitDuck(lx, ly)) {
       duck.hoverCooldown = 2.6;
@@ -2893,6 +3073,13 @@
 
     if (holidayEngine && typeof holidayEngine.onClick === 'function') {
       if (holidayEngine.onClick(lx, ly)) {
+        if (reducedMotion) render();
+        return;
+      }
+    }
+
+    if (characterEngine && typeof characterEngine.onClick === 'function') {
+      if (characterEngine.onClick(lx * CHAR_SCALE, ly * CHAR_SCALE)) {
         if (reducedMotion) render();
         return;
       }
@@ -3142,6 +3329,67 @@
     });
   }
 
+  if (window.WorldCharacter && typeof window.WorldCharacter.create === 'function') {
+    characterEngine = window.WorldCharacter.create({
+      getState: function () {
+        var st = getWorldHostState();
+        return {
+          logicalW: st.logicalW * CHAR_SCALE,
+          logicalH: st.logicalH * CHAR_SCALE,
+          horizonY: st.horizonY * CHAR_SCALE,
+          waterH: st.waterH * CHAR_SCALE,
+          grassY: st.grassY * CHAR_SCALE,
+          time: st.time,
+          season: st.season,
+          weather: st.weather,
+          holiday: st.holiday,
+          isAI: st.isAI,
+          elapsed: st.elapsed,
+          reducedMotion: st.reducedMotion,
+          palette: st.palette,
+          charScale: CHAR_SCALE
+        };
+      },
+      addParticle: function (p) {
+        if (!p) return;
+        particles.push({
+          x: p.x / CHAR_SCALE,
+          y: p.y / CHAR_SCALE,
+          vx: (p.vx || 0) / CHAR_SCALE,
+          vy: (p.vy || 0) / CHAR_SCALE,
+          gravity: (p.gravity || 0) / CHAR_SCALE,
+          life: p.life || 0,
+          maxLife: p.maxLife || 0.8,
+          size: Math.max(1, Math.round((p.size || 2) / CHAR_SCALE)),
+          color: p.color
+        });
+      },
+      addPopup: function (x, y, text, maxLife) {
+        popups.push({ x: x / CHAR_SCALE, y: y / CHAR_SCALE, text: text, life: 0, maxLife: maxLife || 1.2 });
+      },
+      showToast: showToast,
+      playSound: playSound,
+      getDuckMetrics: function () {
+        var dm = getDuckMetrics();
+        if (!dm) return null;
+        return {
+          x: dm.x * CHAR_SCALE,
+          y: dm.y * CHAR_SCALE,
+          w: dm.w * CHAR_SCALE,
+          h: dm.h * CHAR_SCALE
+        };
+      },
+      getSkyEvents: function () {
+        return {
+          shootingStars: shootingStars.length,
+          owls: owls.length,
+          balloons: balloons.length,
+          ufos: ufos.length
+        };
+      }
+    });
+  }
+
   if (window.WorldControls && typeof window.WorldControls.create === 'function' && worldToggle && worldPanel) {
     worldControls = window.WorldControls.create({
       toggleBtn: worldToggle,
@@ -3154,13 +3402,18 @@
           holiday: resolved.holiday,
           isAI: isAI
         };
+        var prevActivity = overrides.activity;
         overrides = {
           time: nextOverrides.time || null,
           season: nextOverrides.season || null,
           weather: nextOverrides.weather || null,
-          holiday: nextOverrides.holiday || null
+          holiday: nextOverrides.holiday || null,
+          activity: nextOverrides.activity || null
         };
         applyWorldState(prev);
+        if (characterEngine && typeof characterEngine.setActivityOverride === 'function' && prevActivity !== overrides.activity) {
+          characterEngine.setActivityOverride(overrides.activity);
+        }
       },
       getResolvedState: function () {
         return {
@@ -3168,6 +3421,7 @@
           season: resolved.season,
           weather: resolved.weather,
           holiday: resolved.holiday,
+          activity: overrides.activity,
           isAI: isAI,
           overrides: overrides
         };
@@ -3179,18 +3433,22 @@
     var urlOvr = worldControls.parseUrlOverrides();
     var sessOvr = typeof worldControls.loadSessionOverrides === 'function'
       ? worldControls.loadSessionOverrides()
-      : { time: null, season: null, weather: null, holiday: null };
+      : { time: null, season: null, weather: null, holiday: null, activity: null };
     overrides = {
       time: urlOvr.time || sessOvr.time || null,
       season: urlOvr.season || sessOvr.season || null,
       weather: urlOvr.weather || sessOvr.weather || null,
-      holiday: urlOvr.holiday || sessOvr.holiday || null
+      holiday: urlOvr.holiday || sessOvr.holiday || null,
+      activity: urlOvr.activity || sessOvr.activity || null
     };
     if (urlOvr.ai) {
       isAI = true;
       updatePersonaUI(true, false);
     }
     worldControls.setOverrides(overrides);
+    if (characterEngine && typeof characterEngine.setActivityOverride === 'function' && overrides.activity) {
+      characterEngine.setActivityOverride(overrides.activity);
+    }
   }
 
   resolved = resolveWorld();
